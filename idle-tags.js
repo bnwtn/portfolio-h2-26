@@ -5,7 +5,7 @@
    they can be grabbed and thrown. Scrolling, a key press or a touch
    drops the floor so they fall away, then the idle clock restarts.
    Once someone grabs a tag the pile is theirs: it stays put to play with,
-   until they click or tap anywhere off the tags.
+   until they click or tap anywhere off the tags, or double-click anywhere.
    Skipped on the cover (body.on-cover) and while a dialog is open.
    On the footer (body.on-end) the tags are black with two white.
    On Projects (#work) they wait until no project is hovered, clear
@@ -85,6 +85,13 @@
   ['wheel','keydown','touchmove','scroll'].forEach(t => addEventListener(t, () => world && world.clear(), {passive:true}));
   // clicking off the tags always clears them, even a pile someone has played with
   addEventListener('pointerdown', e => { if (world && !e.target.closest?.('.itag')) world.clear(true); }, {passive:true});
+  // a double click anywhere, the tags included, always clears them
+  // (not when the clicks were grabs: quick grab-and-throws would read as a double click)
+  let dragged = 0, downAt = null;
+  addEventListener('pointerdown', e => { downAt = {x:e.clientX, y:e.clientY}; }, {passive:true, capture:true});
+  addEventListener('pointermove', e => { if (downAt && e.buttons && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6) dragged = performance.now(); }, {passive:true, capture:true});
+  addEventListener('pointerup', () => { downAt = null; }, {passive:true, capture:true});
+  addEventListener('dblclick', () => { if (world && performance.now() - dragged > 700) world.clear(true); });
   idle();
 
   const load = () => loading ||= window.Matter ? Promise.resolve() : new Promise((ok, no) => {
@@ -127,20 +134,26 @@
     // shuffle the drop order so it reads differently every time
     const order = els.map(el => ({el, k:Math.random()})).sort((a, b) => a.k - b.k).map(o => o.el);
     const timers = [];
+    // each tag gets its own lane across the width (shuffled, a little jitter) so they spread into a low pile instead of towering
+    const lanes = order.map((_, i) => (i + .5) / order.length).sort(() => Math.random() - .5);
     let items = order.map((el, i) => {
       const w = el.offsetWidth, h = el.offsetHeight;
       const r = parseFloat(getComputedStyle(el).borderRadius) || 0;
-      const x = w/2 + Math.random() * Math.max(1, W() - w);
+      const u = lanes[i] + (Math.random() - .5) * .6 / order.length;
+      const x = w/2 + u * Math.max(1, W() - w);
       const b = Bodies.rectangle(x, -h - 40, w, h, {
-        chamfer:{radius:Math.min(r, h/2 - 1)}, collisionFilter:{category:TAG}, restitution:.25, friction:.5, frictionAir:.012, density:.0015,
-        angle:(Math.random() - .5) * 1.1,
+        chamfer:{radius:Math.min(r, h/2 - 1)}, collisionFilter:{category:TAG}, restitution:.12, friction:.6, frictionAir:.02, density:.0015,
+        angle:(Math.random() - .5) * .4,                // a slight tilt, never on end
       });
-      Body.setInertia(b, b.inertia * 4);               // resist flipping, so labels land readable
-      Body.setAngularVelocity(b, (Math.random() - .5) * .03);
-      return {el, b, w, h, at: i * 260};
+      const base = b.inertia;
+      Body.setInertia(b, base * 6);                    // resist flipping, so labels land readable
+      Body.setAngularVelocity(b, (Math.random() - .5) * .008);
+      // the calm settings are only for falling in: once landed (or grabbed) it is back to the lively, throwable feel
+      const live = () => { if (b.isLive) return; b.isLive = true; b.frictionAir = .012; b.restitution = .25; b.friction = .5; Body.setInertia(b, base * 4); };
+      return {el, b, w, h, at: i * 260, live};
     });
     const all = items.slice();
-    items.forEach(it => timers.push(setTimeout(() => { Composite.add(engine.world, it.b); it.el.classList.add('on'); }, it.at)));
+    items.forEach(it => timers.push(setTimeout(() => { Composite.add(engine.world, it.b); it.el.classList.add('on'); }, it.at), setTimeout(it.live, it.at + 1600)));
 
     // the pointer is a heavy invisible disc; steering it by velocity (not position)
     // lets Matter resolve real contacts, so moving through the pile shoves tags around
@@ -167,7 +180,7 @@
     const downs = items.map(it => {
       const fn = e => {
         e.stopPropagation();
-        kept = true;
+        kept = true; it.live();
         const p = {x:e.clientX, y:e.clientY};
         const local = Vector.rotate(Vector.sub(p, it.b.position), -it.b.angle);
         grab = {it, c: Constraint.create({pointA:p, bodyB:it.b, pointB:Vector.rotate(local, it.b.angle), stiffness:.2, damping:.1, length:0})};
@@ -220,7 +233,8 @@
         floorOn = false; release(); handOn(false); scrim.classList.remove('on');
         timers.forEach(clearTimeout);
         items = items.filter(it => it.el.classList.contains('on'));   // tags still waiting to drop never appear
-        items.forEach(it => Body.setVelocity(it.b, {x:it.b.velocity.x, y:Math.max(it.b.velocity.y, 6)}));
+        // switch their collisions off rather than only pulling the floor out: removing a body they rest on makes Matter kick some upwards
+        items.forEach(it => { it.b.collisionFilter.mask = 0; Body.setVelocity(it.b, {x:it.b.velocity.x * .5, y:Math.max(it.b.velocity.y, 4)}); });
         buildWalls();
       },
     };
