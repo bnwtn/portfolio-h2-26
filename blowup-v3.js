@@ -5,11 +5,14 @@
    random order that changes every time: the next letter only starts once
    the one before has finished swelling, and they pile up until they fill
    the screen (Figma 674:16664: the refs).
-   The footer (Figma 636:5548) does it too, the moment its stage turns from
-   black to blue: the pills fall away, then every word on screen inflates
+   The footer (Figma 636:5548) does it too, 5s after its pills settle (the
+   stage stays black): the pills fall away, then every word on screen inflates
    ONE SENTENCE AT A TIME: "Call me maybe?", then the email, then the phone
    number, then the backwards name (mirrored balloons). All black, one or
-   two white. It repeats after 15s without input.
+   two white. They sit in three sheets in depth and only collide within their
+   own sheet, so they layer without passing through each other; once they are
+   all up they keep getting bigger until the box is squeezed full, then stop.
+   It repeats after 15s without input.
    - Each balloon is a real mesh built in the browser from the Inter glyph:
      raster -> signed distance field -> fattened outline -> Poisson
      "inflate" height -> two-sided mesh. At rest it is the flat white glyph,
@@ -23,7 +26,7 @@
      the core blue, then #FF1AD1 -> #BBFF00 -> #181818 -> #F55213 -> blue ...;
      the footer is always black balloons with one or two in white.
    Review helpers:  B = blow up / let go now,  C = next colour,
-                    ?idle=3 (cover, s)  ?foot=5 (footer, s)  ?grow=900 (cover, ms per letter)  ?fgrow=600 (footer, ms per sentence)  ?pause=700 (footer, ms between sentences)
+                    ?idle=3 (cover, s)  ?foot=5 (footer, s)  ?grow=900 (cover, ms per letter)  ?fgrow=600 (footer, ms per sentence)  ?pause=700 (footer, ms between sentences)  ?swell=.05 (footer, growth per second)
                     ?step= (ms between letters, default = one at a time)  ?skin=blue|mix|chrome|pink (pins a look)
    ============================================================ */
 (() => {
@@ -60,6 +63,14 @@
   const FOOT_GROW = parseFloat(q.get('fgrow')) || 600;     // footer: how long one balloon takes to swell (a whole sentence goes together)
   const RIPPLE = 25;                                       // footer: within a sentence the letters start this many ms apart, left to right
   const FOOT_PAUSE = q.has('pause') ? parseFloat(q.get('pause')) || 0 : 700;   // footer: a beat between one sentence finishing and the next starting, so each can be taken in
+  /* footer: real physics in depth. The balloons sit in LAYERS sheets, one behind another; a balloon only collides with those in its own sheet (and the walls),
+     so sheets overlap as layers and nothing passes through anything else. Once every sentence is up they all keep getting bigger (SWELL per second), pushing
+     each other, until the composition is squeezed into the box: then the swell stops. */
+  const LAYERS = 3, LAYER_GAP = .62, FOOT_TILT = .7;      // sheets; how far apart they sit (em of balloon size, more than a tilted balloon is deep); how much less they tilt than the cover's
+  const PACK0 = .42;                                       // how full each sheet is when the last sentence has inflated (share of the box its balloons' boxes cover)
+  const SWELL = q.has('swell') ? parseFloat(q.get('swell')) || 0 : .05;
+  /* measured: the pressing stays flat (about .002) until a sheet is roughly .72 full, then climbs steeply (.005 at .72, .012 at .79, .03 at .88): that knee is "squeezed" */
+  const PACK_MAX = parseFloat(q.get('pack')) || .76, SQUEEZE = parseFloat(q.get('squeeze')) || .006;   // the swell stops when a sheet is this full, or sooner if the balloons are pressing into each other this hard (mean overlap, em)
   const TAGS_OUT = 750;                                    // footer: the pills fall away first; the first sentence waits this long for them
   const FILL = .68, FLOAT = .0013;                          // how full the screen gets; how hard the balloons rise when let go (px / ms^2)
   const FOV = 30 * Math.PI / 180, LANE = .34, TILT = .42, PULL = 7e-7;
@@ -302,10 +313,10 @@ void main(){
       restore: its => { Cover.hold(its.map(it => it.ref), false); its.forEach(it => { it.el.style.opacity = ''; }); } },
   ];
   if (F) scenes.push(
-    { name: 'footer', box: F.stage, idle: FOOT_MS, grow: FOOT_GROW, lead: TAGS_OUT, cols: [FOOT_BLACK], round: 0, big: FOOT_BIG, byWord: true, played: 0,
+    { name: 'footer', box: F.stage, idle: FOOT_MS, grow: FOOT_GROW, lead: TAGS_OUT, cols: [FOOT_BLACK], round: 0, big: FOOT_BIG, byWord: true, played: 0, swell: SWELL, layers: LAYERS, lane: LAYER_GAP, tilt: FOOT_TILT,
       dress(its){ const white = pick(its.length, 1 + (Math.random() * 2 | 0)); its.forEach((it, i) => { it.rgb = hex(white.has(i) ? FOOT_WHITE : FOOT_BLACK); }); },   /* black, with one or two in white (different ones each time) */
       ok: () => body.classList.contains('on-end') && F.settledAt > 0 && seen(F.stage),                            /* only once the pills have landed */
-      /* the first time: the moment the stage turns from black to blue. After that: whenever FOOT_MS passes without input */
+      /* the first time: the footer's cue, 5s after the pills settle (where it used to turn blue). After that: whenever FOOT_MS passes without input */
       due(now){ return F.blueAt > 0 && (this.played !== F.blueAt || now - lastInput > FOOT_MS); },
       /* every word on screen, grouped into the sentences that inflate together; the name is mirrored there, so its balloons are too */
       letters: () => { const k = F.stage.clientWidth / 1920, out = [];
@@ -335,7 +346,11 @@ void main(){
     const walls = [wall(W / 2, -T / 2, W + T * 2, T), wall(W / 2, H + T / 2, W + T * 2, T), wall(-T / 2, H / 2, T, H + T * 2), wall(W + T / 2, H / 2, T, H + T * 2)];
     Composite.add(engine.world, walls);
 
-    const n = src.length, lanes = src.map((_, i) => n > 1 ? i / (n - 1) * 2 - 1 : 0).sort(() => Math.random() - .5);
+    const n = src.length, L = sc.layers || 0;
+    /* depth: the cover spreads its letters over a continuous range; the footer deals them into L sheets (a letter's sheet is chance) */
+    const sheet = new Array(n).fill(0); if (L) src.map((_, i) => i).sort(() => Math.random() - .5).forEach((idx, k) => { sheet[idx] = k % L; });
+    const lanes = L ? sheet.map(k => (L > 1 ? k / (L - 1) * 2 - 1 : 0) + (Math.random() - .5) * .06) : src.map((_, i) => n > 1 ? i / (n - 1) * 2 - 1 : 0).sort(() => Math.random() - .5);
+    const areaL = new Array(Math.max(1, L)).fill(0);
     /* whose turn it is: word by word in the scene's order, and within a word a fresh shuffle every time, so it never blows up the same way twice */
     const turn = new Array(n), seq = src.map((l, i) => ({ i, k: l.group + Math.random() * .999 })).sort((a, b) => a.k - b.k); seq.forEach((o, pos) => { turn[o.i] = pos; });
     const step = STEP || sc.grow, bigs = pick(n, sc.big);    // a few balloons blow up bigger than the rest
@@ -346,31 +361,36 @@ void main(){
       const g = glyphs[l.ch], r = l.el.getBoundingClientRect(), fs = parseFloat(getComputedStyle(l.el).fontSize) * l.k;
       l.el.appendChild(probe); const baseY = probe.getBoundingClientRect().bottom - cr.top; probe.remove();
       const dir = l.mirror ? -1 : 1, hx = (l.mirror ? r.right : r.left) - cr.left + dir * g.cx * fs, hy = baseY - g.cy * fs;   // home: the glyph's centre, box px, y down
-      const inset = .05 * fs, bw = Math.max(g.w * fs * .5, g.w * fs - inset * 2), bh = Math.max(g.h * fs * .5, g.h * fs - inset * 2);
+      const inset = L ? 0 : .05 * fs, bw = Math.max(g.w * fs * .5, g.w * fs - inset * 2), bh = Math.max(g.h * fs * .5, g.h * fs - inset * 2);
       const m = bigs.has(i) ? BIG_MIN + Math.random() * (BIG_MAX - BIG_MIN) : 1;
       area += bw * bh / (fs * fs) * m * m;                    // in em, so letters set at different sizes can share one balloon size
-      const b = Bodies.rectangle(hx, hy, bw, bh, { chamfer: { radius: Math.min(bw, bh) * .3 }, restitution: .45, friction: .02, frictionAir: .04, density: .001, slop: .5 });
-      return { el: l.el, ref: l.ref, g, b, fs, dir, m, hx, hy, x: hx, y: hy, a: 0, rx: 0, ry: 0, z: 0, gr: 1, bs: 1, t: 0, tv: 0, k3: 0, lane: lanes[i], live: false,
+      areaL[sheet[i]] += bw * bh / (fs * fs) * m * m;
+      const b = Bodies.rectangle(hx, hy, bw, bh, { chamfer: { radius: Math.min(bw, bh) * .3 }, restitution: .45, friction: .02, frictionAir: .04, density: .001, slop: .5,
+        ...(L ? { collisionFilter: { category: 2 << sheet[i], mask: 1 | (2 << sheet[i]) } } : {}) });   // a sheet's balloons meet each other, the walls and the pointer, never another sheet's
+      return { el: l.el, ref: l.ref, g, b, fs, dir, m, hx, hy, x: hx, y: hy, a: 0, rx: 0, ry: 0, z: 0, gr: 1, bs: 1, t: 0, tv: 0, k3: 0, lane: lanes[i], sheet: sheet[i], live: false,
         group: l.group, delay: sc.lead + turn[i] * step, lift: FLOAT * (.75 + Math.random() * .7), seed: Math.random() * 10, f1: .7 + Math.random() * .6, f2: .7 + Math.random() * .6, p1: Math.random() * 6.28, p2: Math.random() * 6.28 };
     });
     /* one balloon size for every letter (the footer's contact lines are set far smaller than its name), sized so the lot fills the box */
     if (sc.byWord){ /* one sentence at a time: its letters go together (a quick ripple left to right), and the next sentence starts a beat after this one has finished */
       const words = []; items.forEach(it => (words[it.group] ||= []).push(it));
       let t = sc.lead; words.filter(Boolean).forEach(w => { w.sort((a, b) => a.hx - b.hx).forEach((it, j) => { it.delay = t + j * RIPPLE; }); t += sc.grow + (w.length - 1) * RIPPLE + FOOT_PAUSE; }); }
-    const E = Math.sqrt(FILL * W * H / area); items.forEach(it => { it.G = E * it.m / it.fs; });
-    /* every letter is drawn towards its own patch of the box (rows of 4 / 3 / 4 on a wide screen), so the pack fills it evenly */
-    const rows = Math.max(1, Math.min(n, Math.round(Math.sqrt(n * H / W) + .15))), slots = [];
-    for (let r = 0, left = n; r < rows; r++){ const cnt = r % 2 ? Math.floor(left / (rows - r)) : Math.ceil(left / (rows - r)); left -= cnt;
-      for (let j = 0; j < cnt; j++) slots.push({ x: (j + .5) / cnt * W, y: (r + .5) / rows * H }); }
-    /* left-to-right order is loosely kept (so nobody has to cross the whole pack); which row each letter gets is chance */
-    slots.forEach(sl => { sl.k = sl.x + (Math.random() - .5) * W / 4; }); slots.sort((a, b) => a.k - b.k);
-    items.slice().sort((a, b) => a.hx - b.hx).forEach((it, i) => { it.sx = slots[i].x; it.sy = slots[i].y; });
+    const areaMax = Math.max(...areaL), E = L ? Math.sqrt(PACK0 * W * H / areaMax) : Math.sqrt(FILL * W * H / area); items.forEach(it => { it.G = E * it.m / it.fs; });
+    /* every letter is drawn towards its own patch of the box (rows of 4 / 3 / 4 on a wide screen), so the pack fills it evenly; each sheet of the footer has its own set of patches */
+    const patches = cnt0 => { const rows = Math.max(1, Math.min(cnt0, Math.round(Math.sqrt(cnt0 * H / W) + .15))), slots = [];
+      for (let r = 0, left = cnt0; r < rows; r++){ const cnt = r % 2 ? Math.floor(left / (rows - r)) : Math.ceil(left / (rows - r)); left -= cnt;
+        for (let j = 0; j < cnt; j++) slots.push({ x: (j + .5) / cnt * W, y: (r + .5) / rows * H }); }
+      /* left-to-right order is loosely kept (so nobody has to cross the whole pack); which row each letter gets is chance */
+      slots.forEach(sl => { sl.k = sl.x + (Math.random() - .5) * W / 4; }); return slots.sort((a, b) => a.k - b.k); };
+    for (let k = 0; k < Math.max(1, L); k++){ const mine = items.filter(it => it.sheet === k).sort((a, b) => a.hx - b.hx), slots = patches(mine.length); mine.forEach((it, i) => { it.sx = slots[i].x; it.sy = slots[i].y; }); }
 
     /* the pointer is a heavy invisible disc steered by velocity, as the site's idle tags */
     const hand = Bodies.circle(-999, -999, Math.max(26, 46 * Math.min(W / 1800, H / 1000)), { density: .05, frictionAir: 0, restitution: .2, inertia: Infinity, collisionFilter: { mask: 0 } });
     Composite.add(engine.world, hand);
 
-    st = { sc, phase: 'up', t0: performance.now(), last: performance.now(), W, H, cr, engine, walls, items, hand, ptr: { x: 0, y: 0, live: false }, grab: null,
+    items.forEach((it, i) => { it.idx = i; });
+    st = { sc, phase: 'up', t0: performance.now(), last: performance.now(), W, H, cr, E, areaMax, sw: 1, pr: 0, pack: 0, full: false, fullAt: Math.max(...items.map(it => it.delay)) + sc.grow,
+      order: items.slice().sort((a, b) => b.lane - a.lane),    // drawn front to back, so what is hidden behind a nearer balloon is skipped
+      engine, walls, items, hand, ptr: { x: 0, y: 0, live: false }, grab: null,
       ci: sc.round++ % sc.cols.length };                     // the next of the site's colours, every time it repeats
     sc.dress(items, st.ci);
     sc.begin(items);
@@ -406,7 +426,7 @@ void main(){
   function hit(p){                                          // the front-most balloon under the point (its fat bounding box)
     let best = null;
     for (const it of st.items){ if (!it.live) continue;
-      const s = it.fs * it.gr, d = Vector.rotate({ x: p.x - it.x, y: p.y - it.y }, -it.a);
+      const s = it.fs * it.gr * st.sw, d = Vector.rotate({ x: p.x - it.x, y: p.y - it.y }, -it.a);
       if (Math.abs(d.x) <= it.g.w * s / 2 && Math.abs(d.y) <= it.g.h * s / 2 && (!best || it.lane > best.lane)) best = it; }
     return best;
   }
@@ -483,7 +503,7 @@ void main(){
       const x = clamp01((now - it.t0) / st.sc.grow), m = it.b.mass;
       it.tv += (150 * (1 - it.t) - 11 * it.tv) * ds; it.t += it.tv * ds;         // the air going in: a springy pop
       it.gr = 1 + (it.G - 1) * (.45 * easeOut(x) + .55 * easeIO(x)); it.k3 = easeIO(clamp01(x * 1.6));
-      const ratio = it.gr / it.bs; if (Math.abs(ratio - 1) > 1e-4){ Body.scale(it.b, ratio, ratio); it.bs = it.gr; }
+      const want = it.gr * st.sw, ratio = want / it.bs; if (Math.abs(ratio - 1) > 1e-4){ Body.scale(it.b, ratio, ratio); it.bs = want; }   // the body grows with the balloon, swell included
       if (up){                                                                   // a slow drift so the pack never quite sits still, and a pull towards its own patch
         const pull = st.grab && st.grab.it === it ? 0 : PULL * it.k3;
         Body.applyForce(it.b, it.b.position, { x: m * (5e-5 * Math.sin(tt * .37 * it.f1 + it.p1) + pull * (it.sx - it.b.position.x)), y: m * (5e-5 * Math.cos(tt * .31 * it.f2 + it.p2) + pull * (it.sy - it.b.position.y)) });
@@ -494,15 +514,25 @@ void main(){
       }
     }
     Engine.update(engine, dt);
+    /* the footer's balloons keep getting bigger once they are all up, bodies and all, so they push each other and the walls.
+       It stops when the composition is squeezed: a sheet is as full as it can sensibly get, or the balloons are pressing into one another */
+    if (up && st.sc.swell && !st.full && el > st.fullAt + 500){
+      st.sw *= Math.exp(st.sc.swell * ds);
+      let dep = 0; for (const pr of engine.pairs.list){ if (pr.isActive && pr.bodyA !== hand && pr.bodyB !== hand) dep += pr.collision.depth; }
+      const em = st.E * st.sw; st.pr += (dep / (em * items.length) - st.pr) * Math.min(1, ds * 4);
+      st.pack = st.areaMax * em * em / (st.W * st.H);
+      if (st.pack >= PACK_MAX || st.pr > SQUEEZE) st.full = true;
+    }
     let gone = true;
     for (const it of items){ if (!it.live) continue;
       it.x = it.b.position.x; it.y = it.b.position.y; it.a = it.b.angle;
       const vx = it.b.velocity.x, vy = it.b.velocity.y;
-      const trx = (TILT * Math.sin(tt * .43 * it.f1 + it.p2) + Math.max(-.5, Math.min(.5, vy * .03))) * it.k3;
-      const tr = (TILT * 1.15 * Math.sin(tt * .37 * it.f2 + it.p1) + Math.max(-.5, Math.min(.5, vx * .03))) * it.k3;
+      const tl = (st.sc.tilt || 1) * it.k3;
+      const trx = (TILT * Math.sin(tt * .43 * it.f1 + it.p2) + Math.max(-.5, Math.min(.5, vy * .03))) * tl;
+      const tr = (TILT * 1.15 * Math.sin(tt * .37 * it.f2 + it.p1) + Math.max(-.5, Math.min(.5, vx * .03))) * tl;
       it.rx += (trx - it.rx) * Math.min(1, ds * 5); it.ry += (tr - it.ry) * Math.min(1, ds * 5);
-      it.z = it.lane * LANE * it.fs * it.gr * it.k3;
-      const reach = Math.max(it.g.w, it.g.h) * it.fs * it.gr * .9;
+      it.z = it.lane * (st.sc.lane || LANE) * it.fs * it.gr * st.sw * it.k3;
+      const reach = Math.max(it.g.w, it.g.h) * it.fs * it.gr * st.sw * .9;
       if (it.y > -reach && it.x > -reach * 2 && it.x < st.W + reach * 2) gone = false;
     }
     if (!up && (gone || el > 6000)) return finish();
@@ -512,7 +542,7 @@ void main(){
 
   const mdl = new Float32Array(16), vp = new Float32Array(16);
   function draw(){
-    const { W, H, items } = st, sk = pinned ? SKINS[pinned] : null;
+    const { W, H } = st, sk = pinned ? SKINS[pinned] : null;
     gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
     gl.useProgram(prog);
@@ -523,9 +553,9 @@ void main(){
     vp.fill(0); vp[0] = f / asp; vp[5] = f; vp[10] = A; vp[11] = -1; vp[14] = B - A * D; vp[15] = D;
     gl.uniformMatrix4fv(loc.uVP, false, vp); gl.uniform3f(loc.uCam, 0, 0, D);
     const metal = sk ? sk.metal : 0; gl.uniform1f(loc.uMetal, metal); gl.uniform1f(loc.uWrinkle, metal ? .22 : .5);
-    items.forEach((it, i) => {
+    st.order.forEach(it => {
       if (!it.live) return;
-      const g = it.g, s = it.fs * it.gr, cz = Math.cos(-it.a), sz = Math.sin(-it.a), cy = Math.cos(it.ry), sy = Math.sin(it.ry), cx = Math.cos(it.rx), sx = Math.sin(it.rx);
+      const g = it.g, i = it.idx, s = it.fs * it.gr * st.sw, cz = Math.cos(-it.a), sz = Math.sin(-it.a), cy = Math.cos(it.ry), sy = Math.sin(it.ry), cx = Math.cos(it.rx), sx = Math.sin(it.rx);
       /* R = Rz * Ry * Rx; a mirrored letter (the footer's) has its own x axis flipped */
       const r00 = cz * cy, r01 = cz * sy * sx - sz * cx, r02 = cz * sy * cx + sz * sx, r10 = sz * cy, r11 = sz * sy * sx + cz * cx, r12 = sz * sy * cx - cz * sx, r20 = -sy, r21 = cy * sx, r22 = cy * cx, sxm = s * it.dir;
       mdl[0] = r00 * sxm; mdl[1] = r10 * sxm; mdl[2] = r20 * sxm; mdl[3] = 0; mdl[4] = r01 * s; mdl[5] = r11 * s; mdl[6] = r21 * s; mdl[7] = 0; mdl[8] = r02 * s; mdl[9] = r12 * s; mdl[10] = r22 * s; mdl[11] = 0;

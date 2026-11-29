@@ -1472,8 +1472,9 @@ const Deck = (() => {
   /* phases: arrive → name rises → the moment the last n lands the labels start dropping → they settle into a pile and stay → blue 5s later */
   const BLUE_AFTER = 5, BLUE_FADE = .8; /* seconds after the pile has settled; fade length (0 = hard cut) */
   let K = 1, TOP = 0; /* board scale and its top on screen, for drawing labels at real size */
-  const toBlue = () => { stage.style.transition = BLUE_FADE ? `background-color ${BLUE_FADE}s cubic-bezier(.65,0,.35,1)` : 'none'; stage.style.background = '#0509fa';
-    document.body.classList.add('end-blue'); if (document.body.classList.contains('on-end')) themeColor.content = '#0509fa';
+  /* the stage no longer turns blue (Billy, 29 Nov 2026: "can we not turn the BG to blue"): it stays black. This moment, BLUE_AFTER seconds after the pile settles,
+     is still the cue for the pills to fall and the words to blow up, and still marks the footer as played out (isBlue) for the loop back to the cover. */
+  const toBlue = () => {
     blueAt = performance.now(); if (window.Footer && window.Footer.onBlue) window.Footer.onBlue(); /* v3: black to blue is the cue for the pills to fall and the words to blow up */ };
   let isBlue = false;
   let phase = 'idle', clock = 0, tStill = 0, tSettled = 0, settledAt = 0, blueAt = 0, again = null; /* v3: blueAt = when the stage began turning blue; settledAt = when the pills landed (wall clock); again = letters rising back after their balloons leave */
@@ -1528,7 +1529,7 @@ const Deck = (() => {
   const show = final => { /* initial or reduced-motion end state */
     tags.forEach(t => { if (t.body) M.Composite.remove(engine.world, t.body); t.body = null; t.state = 'off'; t.el.style.visibility = 'hidden'; });
     nameIn = final; settledAt = 0; blueAt = 0; again = null; letters.forEach(c => place(c, final ? 0 : 430 + c.lift));
-    contact.style.opacity = final ? 1 : .35; isBlue = final; stage.style.transition = 'none'; stage.style.background = final ? '#0509fa' : '#000'; document.body.classList.toggle('end-blue', final); };
+    contact.style.opacity = final ? 1 : .35; isBlue = final; stage.style.transition = 'none'; stage.style.background = '#000'; document.body.classList.remove('end-blue'); };
   /* a double click on the footer drops the floor: the labels fall away (any still waiting never appear) */
   /* (collisions are switched off on the labels rather than pulling the floor out: removing a body they rest on makes Matter kick some of them upwards) */
   const dropFloor = () => { if (phase !== 'drop' || !floorOn) return; floorOn = false; /* v3: also called by blowup-v3.js, the pills fall away before the words inflate */
