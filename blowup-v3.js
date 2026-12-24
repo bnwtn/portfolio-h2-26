@@ -23,7 +23,7 @@
      the balloons) they are let go and float up and away; the letters they
      came from return (scrambled in on the cover, risen on the footer).
    - Every repeat takes the next of the site's colours. The cover opens on
-     the core blue, then #FF1AD1 -> #BBFF00 -> #181818 -> #F55213 -> blue ...;
+     pink: #FF1AD1 -> #181818 -> #F55213 -> pink ...;
      the footer is always black balloons with one or two in white.
    Review helpers:  B = blow up / let go now,  C = next colour,
                     ?idle=3 (cover, s)  ?foot=5 (footer, s)  ?grow=900 (cover, ms per letter)  ?fgrow=600 (footer, ms per sentence)  ?pause=700 (footer, ms between sentences)  ?swell=.05 (footer, growth per second)
@@ -44,10 +44,9 @@
     chrome: { cols: ['#eef1f5'], metal: 1 },
     pink:   { cols: ['#ff5fae'], metal: 0 },
   };
-  const CYCLE = ['#FF1AD1', '#BBFF00', '#181818', '#F55213'];   // the site's colours: each repeat takes the next one
+  const CYCLE = ['#FF1AD1', '#181818', '#F55213'];              // the cover's colours, pink first: each repeat takes the next one (no blue or green)
   const FOOT_BLACK = '#141414', FOOT_WHITE = '#f4f4f4';         // the footer: every letter black, one or two white
   const FOOT_BIG = 0, BIG_MIN = 1.7, BIG_MAX = 2.4;             // how many balloons blow up bigger than the rest, and by how much (0: Billy wants them all one size)
-  const CORE_BLUE = '#1450ff';                                  // the landing screen opens on the core blue, then goes round the others
   let pinned = SKINS[q.get('skin')] ? q.get('skin') : null;     // ?skin= pins one of the looks above instead
 
   /* ---- balloon geometry (all in em) */
@@ -303,7 +302,7 @@ void main(){
   const pick = (n, k) => { const out = new Set(); while (out.size < Math.min(k, n)) out.add(Math.random() * n | 0); return out; };   // k different indices out of n
   const fadeIn = el => { el.style.transition = 'opacity .5s cubic-bezier(.65,0,.35,1)'; el.style.opacity = ''; };
   const scenes = [
-    { name: 'cover', box: card, idle: IDLE_MS, grow: GROW_MS, lead: 0, cols: [CORE_BLUE, ...CYCLE], round: 0, big: 0,
+    { name: 'cover', box: card, idle: IDLE_MS, grow: GROW_MS, lead: 0, cols: CYCLE, round: 0, big: 0,
       dress(its, ci){ its.forEach(it => { it.rgb = hex(this.cols[ci]); }); },                 /* one colour for the whole name, the next one each repeat */
       ok: () => body.classList.contains('on-cover') && seen(card), due: now => now - lastInput > IDLE_MS,
       letters: () => nameChars().map(c => ({ el: c.el, ch: c.orig, ref: c, group: 0, k: 1, mirror: false })),
@@ -464,6 +463,7 @@ void main(){
   ['wheel', 'touchmove', 'scroll'].forEach(t => addEventListener(t, () => away(), { passive: true }));
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || document.activeElement !== document.body) return away();
+    if (e.key === 'ArrowRight' && st && st.sc.name === 'footer') return;   // the footer decides what the right arrow does (index.html, onRight)
     const k = e.key.toLowerCase();
     if (k === 'b'){ if (st) away(); else if (!blocked()) blow(); return; }
     if (k === 'c' && st){ st.ci = (st.ci + 1) % st.sc.cols.length; st.sc.round = st.ci + 1; st.sc.dress(st.items, st.ci); return; }

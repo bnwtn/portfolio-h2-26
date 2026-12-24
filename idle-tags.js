@@ -20,13 +20,13 @@
 
   const TAGS = [
     ['Design Systems',        '#f55213', 'rgba(255,255,255,.4)'],
-    ['User Experience',       '#bbff00', '#fff'],
+    ['User Experience',       '#ffffff', 'rgba(0,0,0,.2)'],
     ['Product Design',        '#1b1b1b', 'rgba(255,255,255,.4)'],
-    ['Strategy',              '#0509fa', 'rgba(255,255,255,.4)'],
+    ['Strategy',              '#ff1ad1', 'rgba(0,0,0,.2)'],
     ['Visual Design',         '#ff1ad1', 'rgba(0,0,0,.2)'],
     ['Motion',                '#1b1b1b', 'rgba(255,255,255,.4)'],
-    ['AI Development',        '#aa00ff', 'rgba(255,255,255,.4)'],
-    ['Automation',            '#0509fa', 'rgba(255,255,255,.4)'],
+    ['AI Development',        '#f55213', 'rgba(255,255,255,.4)'],
+    ['Automation',            '#ffffff', 'rgba(0,0,0,.2)'],
     ['Product Visualisation', '#ffffff', 'rgba(0,0,0,.2)'],
     ['Prototyping',           '#1b1b1b', 'rgba(255,255,255,.4)'],
   ];

@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex, nofollow, noarchive">
-<title>Billy Newton — Senior Designer · 2027</title>
-<meta name="description" content="Billy Newton — Senior Designer, London. Product visualisation, internal apps, interactive experiences, Figma templates and printed matter at Checkout.com.">
+<title>Billy Newton — AI Creative Technologist · 2027</title>
+<meta name="description" content="Billy Newton — AI Creative Technologist, London. Product visualisation, internal apps, interactive experiences, Figma templates and printed matter at Checkout.com.">
 <meta name="theme-color" content="#181818">
 <!-- link previews (WhatsApp, iMessage, Slack, LinkedIn): image must be an absolute URL -->
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://bnwtn.vercel.app/">
 <meta property="og:site_name" content="Billy Newton">
-<meta property="og:title" content="Billy Newton — Senior Designer · 2027">
-<meta property="og:description" content="Billy Newton — Senior Designer, London. Product visualisation, internal apps, interactive experiences, Figma templates and printed matter at Checkout.com.">
+<meta property="og:title" content="Billy Newton — AI Creative Technologist · 2027">
+<meta property="og:description" content="Billy Newton — AI Creative Technologist, London. Product visualisation, internal apps, interactive experiences, Figma templates and printed matter at Checkout.com.">
 <meta property="og:image" content="https://bnwtn.vercel.app/img/og-share.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
@@ -555,15 +555,15 @@ html:has(body.on-end){background:#000} html:has(body.on-end.end-blue){background
     <div class="about-left">
       <div>
         <h2 class="display rv">Billy<br>Newton</h2>
-        <p class="display rv" style="--d:120ms; color:color-mix(in srgb,#000 20%,transparent)">Senior<br>Designer</p>
+        <p class="display rv" style="--d:120ms; color:color-mix(in srgb,#000 20%,transparent)">AI Creative<br>Technologist</p>
       </div>
       <ul class="skills rv" style="--d:240ms" id="skills"><li>Visual Design</li><li>Brand Systems</li><li>Product</li><li>Motion</li><li>Ai Development</li></ul>
     </div>
     <div class="about-photo" data-parallax="0.12"><picture><source media="(max-width: 900px)" srcset="img/about-photo-mobile.jpg" width="1400" height="702"><img src="img/about-photo.jpg" alt="Billy Newton working on a laptop in a black jacket, sat in an orange chair by a window" width="892" height="2160" fetchpriority="high"></picture></div>
     <div class="body about-copy rv" style="--d:160ms">
-      <p>I build systems so nobody has to solve the same problem twice.</p>
-      <p>At Checkout.com, I work between brand, ops and product. I find the slow spot, make the case, then use Claude Code and Figma to turn it into a one-click fix.</p>
-      <p>A proposal that took 80 hours now takes five minutes. A four-hour job is now a template anyone can use. When deals are worth billions, design isn't decoration. It's trust.</p>
+      <p>Hands-on builder and creative technologist with six years inside Checkout.com's Marketing team, specialising in turning manual, high-friction GTM and creative workflows into scalable, AI-assisted systems.</p>
+      <p>Proven track record of taking messy marketing and commercial processes (specifically, product-focused acceleration in RFPs, global campaigns and demos) from prototype to reliable, company-wide applications using Claude Code and Figma, connecting tools through APIs and turning painful processes into custom LLM skills.</p>
+      <p>Combines deep institutional knowledge of revenue and brand motion with systems thinking, clear technical judgement, and proactive enablement that helps marketers self-serve with confidence.</p>
     </div>
     <div class="body about-copy rv" style="--d:280ms">
       <p>I start slow, with pen and paper, until I see what's really wrong. Then I move fast: build it, ship it, and write it up so the whole team gets better.</p>
@@ -1084,7 +1084,7 @@ $('#logoSvg').innerHTML = `<path d="M4.78529 46.219C5.59006 46.219 6.24245 45.56
   const CFG = { lines: ["Billy Newton", "31 years old", "London, England", "Design", "Ai Operations"], variance:.30, radius:200, falloff:1.5, tail:.87, swapMs:50, gain:1.2, maxProb:.72, minHeat:.09, /* a touch below the original asset's bite, same speed */
     glyphs: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789#@{}()[]?~^_+;:\"*=><-/|!$%&" };
   const INTRO = { delay:400, dur:750, stagger:80, reveal:80 };
-  const PALETTE = [{hex:"#186AFF", w:249.2}, {hex:null, w:77.0}, {hex:"#B3FF1A", w:26.0}, {hex:"#AA00FF", w:26.0}, {hex:"#FF1AD1", w:26.0}, {hex:"#FF591A", w:26.0}]; /* Figma 9:238 width-weighted palette, as the original asset */
+  const PALETTE = [{hex:null, w:50}, {hex:"#FF1AD1", w:25}, {hex:"#FF591A", w:25}]; /* half white, a quarter pink, a quarter orange (no blue, green or purple) */
   const PCUM = (() => { const t = PALETTE.reduce((a,p)=>a+p.w,0); let acc=0; return PALETTE.map(p => (acc += p.w)/t); })();
   const swatch = () => { const r = Math.random(); for (let i=0;i<PCUM.length;i++) if (r < PCUM[i]) return PALETTE[i].hex; return null; };
   const rand = a => a[(Math.random()*a.length)|0];
@@ -1396,16 +1396,16 @@ const Deck = (() => {
   /* the labels and their colours, from the Figma footer frames (609:36876). Where they land is up to the physics. */
   const TAGS = [
     ['Product Design',         '#1b1b1b',  'rgba(255,255,255,.4)'],
-    ['Strategy',               '#0509fa',  'rgba(255,255,255,.4)'],
-    ['Product Visualisation',  '#0509fa',  'rgba(255,255,255,.4)'],
+    ['Strategy',               '#ffffff',  'rgba(0,0,0,.2)'],
+    ['Product Visualisation',  '#ffffff',  'rgba(0,0,0,.2)'],
     ['Motion',                 '#181818',  '#6a6a6a'],
     ['Prototyping',            '#181818',  '#6a6a6a'],
     ['Visual Design',          '#ff1ad1',  'rgba(0,0,0,.2)'],
     ['Automation',             '#ff1ad1',  'rgba(0,0,0,.2)'],
     ['Design Systems',         '#f55213',  'rgba(255,255,255,.4)'],
     ['Design Ops',             '#f55213',  'rgba(255,255,255,.4)'],
-    ['User Experience',        '#bbff00',  '#fff'],
-    ['Print & Editorial',      '#bbff00',  '#fff'],
+    ['User Experience',        '#ff1ad1',  'rgba(0,0,0,.2)'],
+    ['Print & Editorial',      '#f55213',  'rgba(255,255,255,.4)'],
   ];
   const tags = TAGS.map(([label, bg, fg], i) => {
     const el = document.createElement('div'); el.className = 'ft-tag'; el.style.background = bg; el.style.color = fg;
@@ -1523,12 +1523,17 @@ const Deck = (() => {
     if (engine){ engine.gravity.scale = .001 / k; /* = 1.1 x .001 in screen px, whatever the board scale */
       const R = Math.max(18, 28 * Math.min(innerWidth / 1400, innerHeight / 1080)) / k, q = R / hand.circleRadius; if (Math.abs(q - 1) > .01){ M.Body.scale(hand, q, q); M.Body.setInertia(hand, Infinity); } } };
   let raf = 0, last = 0, t0 = 0;
+  /* the right arrow was pressed on the footer: don't wait for the pile to settle, give the balloons their cue now (as soon as the whole name is up) */
+  let wantBlow = false;
+  const atEnd = () => scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+  const blowNow = () => { wantBlow = false; if (!tSettled){ tSettled = clock; settledAt = performance.now(); } isBlue = true; toBlue(); };
   const loop = now => { const dt = Math.min(1/30, (now - last) / 1000 || 0); last = now;
     if (!nameIn) rise(now - t0); /* "Billy" is still coming up while the first labels fall */
-    step(dt); raf = phase === 'done' ? 0 : requestAnimationFrame(loop); };
+    step(dt); if (wantBlow && phase === 'drop' && nameIn && atEnd()) blowNow();
+    raf = phase === 'done' ? 0 : requestAnimationFrame(loop); };
   const show = final => { /* initial or reduced-motion end state */
     tags.forEach(t => { if (t.body) M.Composite.remove(engine.world, t.body); t.body = null; t.state = 'off'; t.el.style.visibility = 'hidden'; });
-    nameIn = final; settledAt = 0; blueAt = 0; again = null; letters.forEach(c => place(c, final ? 0 : 430 + c.lift));
+    nameIn = final; wantBlow = false; settledAt = 0; blueAt = 0; again = null; letters.forEach(c => place(c, final ? 0 : 430 + c.lift));
     contact.style.opacity = final ? 1 : .35; isBlue = final; stage.style.transition = 'none'; stage.style.background = '#000'; document.body.classList.remove('end-blue'); };
   /* a double click on the footer drops the floor: the labels fall away (any still waiting never appear) */
   /* (collisions are switched off on the labels rather than pulling the floor out: removing a body they rest on makes Matter kick some of them upwards) */
@@ -1551,7 +1556,6 @@ const Deck = (() => {
   /* the flick that triggered the loop would carry on scrolling down the cover: swallow it until it dies out (200ms quiet, 2.4s at most) */
   const swallow = e => { const t = performance.now(); if (t < hush){ e.preventDefault(); hush = Math.min(hushCap, Math.max(hush, t + 200)); } };
   addEventListener('wheel', swallow, {passive:false}); addEventListener('touchmove', swallow, {passive:false});
-  const atEnd = () => scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
   const loopBack = () => { if (looping) return; looping = true; pushed = 0; const v = $('#veil');
     const t = performance.now(); hush = t + 700; hushCap = t + 2400;
     v.classList.add('on'); setTimeout(() => { scrollTo({ top: 0, behavior: 'instant' }); requestAnimationFrame(() => requestAnimationFrame(() => { v.classList.remove('on'); looping = false; })); }, 260); };
@@ -1561,8 +1565,14 @@ const Deck = (() => {
   addEventListener('touchmove', e => { if (touchY === null) return; const y = e.touches[0].clientY; if (y < touchY) more(touchY - y); touchY = y; }, {passive:true});
   addEventListener('touchend', () => { touchY = null; pushed = 0; }, {passive:true});
   addEventListener('keydown', e => { if (['ArrowDown', 'PageDown', 'End', ' '].includes(e.key) && document.activeElement === document.body) more(LOOP_WHEEL + 1); });
-  /* right arrow on the footer goes back to the cover at any stage, even while it is still black */
-  addEventListener('keydown', e => { if (e.key === 'ArrowRight' && !e.metaKey && !e.ctrlKey && !e.altKey && !document.querySelector('dialog[open]') && document.body.classList.contains('on-end')) loopBack(); });
+  /* right arrow on the footer: the first press sets the balloons off (even while the pills are still falling); presses while the words are still inflating
+     are ignored; once they are all up (or have floated away) the next press goes back to the cover. Without the balloons it goes straight back. */
+  const onRight = e => { if (e.repeat || phase === 'idle') return;   /* a held key, or the footer is still scrolling in */
+    const B = window.Blowup, s = B && B.session;
+    if (!isBlue && B && B.state === 'rest'){ wantBlow = true; return; }
+    if (s && s.sc.name === 'footer' && s.phase === 'up' && performance.now() - s.t0 < s.fullAt) return;
+    loopBack(); };
+  addEventListener('keydown', e => { if (e.key === 'ArrowRight' && !e.metaKey && !e.ctrlKey && !e.altKey && !document.querySelector('dialog[open]') && document.body.classList.contains('on-end')) onRight(e); });
 
   /* plays once per visit: scrolling back up off the footer re-arms it */
   new IntersectionObserver(([en]) => { if (en.intersectionRatio >= .6) play(); else if (!en.isIntersecting && en.boundingClientRect.top > 0) reset(); }, {threshold:[0, .6]}).observe(end);
