@@ -1380,12 +1380,21 @@ const Deck = (() => {
       eng = Engine.create({ gravity: { x: 0, y: 2.4 } });   /* a quick, heavy drop */
       walls = [Bodies.rectangle(W / 2, H - 41 * u1 + T / 2, W * 3, T, { isStatic: true }), Bodies.rectangle(-T / 2, H / 2, T, H * 4, { isStatic: true }), Bodies.rectangle(W + T / 2, H / 2, T, H * 4, { isStatic: true })];
       b = Bodies.circle(W - 41 * u1 - D / 2, -D, D / 2, { restitution: .55, friction: .04, frictionAir: .008, density: .002 });
-      hand = Bodies.circle(-9999, -9999, Math.max(18, 30 * u1), { isStatic: false, inertia: Infinity, density: .5, frictionAir: 0, restitution: .9 });
-      Composite.add(eng.world, [...walls, b, hand]); }   /* nothing in the text stops it: it falls straight past to the floor */
+      Composite.add(eng.world, [...walls, b]); }   /* nothing in the text stops it: it falls straight past to the floor */
+    /* every time the cursor touches it, it pings off: the moment the pointer goes from outside the circle to inside it
+       (by moving, or by the ball rolling or the page scrolling under a still cursor) it gets a kick away from the pointer, harder for a fast flick */
+    function touch(now){ if (!ptr) return;
+      const r = about.getBoundingClientRect(), x = ptr.cx - r.left, y = ptr.cy - r.top, live = ptr.live && y > 0 && y < H;
+      const p = b.position, dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy), inside = live && d < D / 2 + 2;
+      if (inside && !ptr.in && now - ptr.t > 90){ ptr.t = now;
+        const nx = d > 1 ? dx / d : 0, ny = d > 1 ? dy / d : -1, k = Math.min(1.4, Math.max(.7, D / 300)),
+              sp = Math.min(30, 11 + Math.hypot(ptr.vx, ptr.vy) * .45) * k;
+        Body.setVelocity(b, { x: nx * sp + ptr.vx * .25, y: ny * sp - 5 * k });
+        Body.setAngularVelocity(b, b.angularVelocity + Math.max(-.12, Math.min(.12, (nx * ptr.vy - ny * ptr.vx) * -.004 + (nx > 0 ? .03 : -.03)))); }
+      ptr.in = inside; }
     function start(){ if (!raf){ last = performance.now(); raf = requestAnimationFrame(step); } }
     function step(now){ const dt = Math.min(1000 / 30, now - last || 16); last = now;
-      if (ptr && ptr.live){ let vx = (ptr.x - hand.position.x) * .6, vy = (ptr.y - hand.position.y) * .6; const m = Math.hypot(vx, vy), k = m > 60 ? 60 / m : 1; Body.setVelocity(hand, { x: vx * k, y: vy * k }); }
-      else { Body.setPosition(hand, { x: -9999, y: -9999 }); Body.setVelocity(hand, { x: 0, y: 0 }); }
+      touch(now);
       /* weighted at the bottom, like a roly-poly: however it lands or spins, it rocks back upright */
       Body.setAngularVelocity(b, b.angularVelocity * .985 - Math.sin(b.angle) * .0016 * dt / 16);
       Engine.update(eng, dt); place();
@@ -1403,7 +1412,9 @@ const Deck = (() => {
     const toLocal = e => { const r = about.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
     about.addEventListener('pointerenter', e => { if (state === 'up' && e.pointerType !== 'touch' && !still.matches){ armed = true; check(innerHeight); } });   /* the cursor reaches the card: drop */
     addEventListener('pointermove', e => { if (state !== 'down' || e.pointerType === 'touch') return; const q = toLocal(e);
-      if (!ptr){ ptr = { live: true }; Body.setPosition(hand, q); } ptr.x = q.x; ptr.y = q.y; ptr.live = q.y > 0 && q.y < H; start(); }, { passive: true });
+      if (!ptr) ptr = { live: true, in: false, t: 0, vx: 0, vy: 0, cx: e.clientX, cy: e.clientY, at: e.timeStamp };
+      const dt = Math.max(8, e.timeStamp - ptr.at) / 16.67; ptr.vx = (e.clientX - ptr.cx) / dt; ptr.vy = (e.clientY - ptr.cy) / dt;   /* px per frame */
+      ptr.cx = e.clientX; ptr.cy = e.clientY; ptr.at = e.timeStamp; ptr.live = q.y > 0 && q.y < H; touch(performance.now()); start(); }, { passive: true });
     document.documentElement.addEventListener('pointerleave', () => { if (ptr) ptr.live = false; });
     addEventListener('resize', () => { if (state === 'down' && !still.matches){ const was = b.position, rx = was.x / W, y = was.y; build(); Body.setPosition(b, { x: rx * W, y: Math.min(y, H - D) }); start(); } });
     return { check, reset };
