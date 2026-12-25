@@ -554,7 +554,7 @@ body.on-cover .nav, body.on-end .nav, body[data-solo] .nav{opacity:0; visibility
 /* ---------- about ---------- */
 #about{min-height:0; padding:0; color:var(--ink); background:var(--ground); transition:background-color .75s var(--ease-io), color .75s var(--ease-io)}
 .say{margin:0; font-size:calc(72.296 * var(--u)); line-height:1.14; letter-spacing:-.03em; font-weight:500; margin-block:-.207em -.206em}   /* = text-box trim to cap height / baseline (Inter at 1.14), done with margins: Chrome re-applied the trim to only the first lines while scrolling, which opened an 11px gap */
-.say .wd{opacity:.13} /* each word is inked in by scroll position (JS) */
+.say .wd{opacity:.13; transition:opacity .38s cubic-bezier(.16,1,.3,1)} /* each LINE inks in at once, crisply, as it crosses the reading line (JS); no movement */
 #about{position:relative} #about > .mkr{position:absolute; left:0; width:1px; pointer-events:none} #about > .ma{top:0; height:100svh} #about > .mb{top:calc(490 * var(--u)); height:calc(800 * var(--u))} /* where the arrow keys stop */
 .ab-open{padding-top:calc(125 * var(--u))}
 .ab-open .say{margin-left:calc(40 * var(--u)); width:calc(1510 * var(--u))}
@@ -1362,9 +1362,11 @@ const Deck = (() => {
     t.forEach(w => { if (w === '<br>'){ el.append(document.createElement('br')); return; } const s = document.createElement('span'); s.className = 'wd'; s.innerHTML = w; el.append(s, ' '); words.push({ s, y:0, x:0, o:-1 }); });
     return { el, words, lh:0 }; });
   const measure = () => {
-    says.forEach(S => { const r = S.el.getBoundingClientRect(); S.lh = parseFloat(getComputedStyle(S.el).lineHeight); S.words.forEach(w => { const q = w.s.getBoundingClientRect(); w.y = q.top - r.top; w.x = (q.left - r.left) / r.width; }); });
+    says.forEach(S => { const r = S.el.getBoundingClientRect(); S.lh = parseFloat(getComputedStyle(S.el).lineHeight); S.words.forEach(w => { const q = w.s.getBoundingClientRect(); w.y = q.top - r.top; w.x = (q.left - r.left) / r.width; });
+      /* group the words into the lines they wrap to */
+      const m = new Map(); S.words.forEach(w => { const k = Math.round(w.y / 4); if (!m.has(k)) m.set(k, { y: w.y, words: [], on: undefined }); m.get(k).words.push(w); });
+      S.lines = [...m.values()].sort((a, b) => a.y - b.y); });
     const cs = getComputedStyle(nav), ln = $('.ln', nav); root.style.setProperty('--pill', Math.ceil($('#navMark').offsetWidth + parseFloat(cs.columnGap) + ln.scrollWidth + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)) + 'px'); };
-  const ink = (S, f) => S.words.forEach(w => { const o = reduced ? 1 : +(.13 + .87 * f(w)).toFixed(3); if (o !== w.o){ w.o = o; w.s.style.opacity = o; } });
 
 
   /* the photo, in a circle: when you are reading the third statement it drops in from above the screen and lands at the bottom of the card.
@@ -1428,9 +1430,13 @@ const Deck = (() => {
     if (!body.classList.contains('on-end')) themeColor.content = lit ? '#ffffff' : '#181818';
     body.classList.toggle('in-about', ab.top < mid && ab.bottom > mid);
     body.classList.toggle('no-mark', ab.top > vh * .12 && ab.top < vh || ab.top < -vh * .9 && wk.top > vh * .25); /* the big mark steps aside when text passes under it */
+    /* line by line: a line turns fully black the moment its middle rises past 84% of the screen, and dims again if you scroll back below it.
+       Lines that cross in the same frame (a fast scroll, a jump) cascade top to bottom, 80ms apart */
+    let cascade = 0;
     says.forEach(S => { const top = S.el.getBoundingClientRect().top;
-      if (top > vh * 1.1 || top < -S.el.offsetHeight - vh) return;
-      ink(S, w => clamp01((vh * .84 - (top + w.y + w.x * S.lh)) / (S.lh * 1.3))); });
+      if (!S.lines || top < -S.el.offsetHeight - vh) return;   /* far below the screen still counts: it dims back */
+      S.lines.forEach(L => { const on = reduced || top + L.y + S.lh / 2 < vh * .84; if (on === L.on) return; L.on = on;
+        const d = on ? cascade++ * 80 + 'ms' : '0ms'; L.words.forEach(w => { w.s.style.transitionDelay = d; w.s.style.opacity = on ? '1' : ''; }); }); });
     if (!still.matches) drop.check(vh);
     const at = ab.top <= mid && ab.bottom >= mid ? '#about' : wk.top <= mid && wk.bottom >= mid ? '#work' : '';
     links.forEach(a => { const on = a.getAttribute('href') === at; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });

@@ -11,10 +11,11 @@
    On Projects (#work) they wait until no project is hovered, clear
    when one is, and sit over a 50% black scrim for contrast.
    Never while a video is playing on screen; one starting clears them.
-   In projects (the Projects index and every project deck) the wait is 15s.
+   On About and the Projects index the wait is 5s, to draw people in;
+   inside a project deck (people are reading and watching) it is 15s.
    ============================================================ */
 (() => {
-  const IDLE_MS = 5000, PROJECT_IDLE_MS = 15000;   // projects get longer: people are reading and watching
+  const IDLE_MS = 5000, ENGAGE_MS = 5000, PROJECT_IDLE_MS = 15000;   // About + Projects: quick, to drive engagement; decks get longer: people are reading and watching
   const MATTER = 'https://cdn.jsdelivr.net/npm/matter-js@0.20.0/build/matter.min.js';
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
@@ -74,12 +75,14 @@
 
   let world = null, timer, loading = null;
   const blocked = () => document.body.classList.contains('on-cover') || document.body.classList.contains('on-end') || document.querySelector('dialog[open]') || hovered() || playing();
-  const inProject = () => {
-    if (document.body.dataset.solo) return true;
+  const wait = () => {
+    if (document.body.dataset.solo) return PROJECT_IDLE_MS;
     const el = document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('section');
-    return !!el && (el.id === 'work' || el.classList.contains('deck'));
+    if (!el) return IDLE_MS;
+    if (el.classList.contains('deck')) return PROJECT_IDLE_MS;
+    return el.id === 'about' || el.id === 'work' ? ENGAGE_MS : IDLE_MS;
   };
-  const idle = () => { clearTimeout(timer); if (!world) timer = setTimeout(drop, inProject() ? PROJECT_IDLE_MS : IDLE_MS); };
+  const idle = () => { clearTimeout(timer); if (!world) timer = setTimeout(drop, wait()); };
   ['pointermove','pointerdown','keydown','wheel','touchstart','scroll'].forEach(t => addEventListener(t, idle, {passive:true}));
   // anything that moves the page clears the pile
   ['wheel','keydown','touchmove','scroll'].forEach(t => addEventListener(t, () => world && world.clear(), {passive:true}));
@@ -105,7 +108,10 @@
 
   function paint(){
     const foot = document.body.classList.contains('on-end');
+    // on the white About card the white tags would vanish, so there they are black
+    const sec = document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('section'), light = !!sec && sec.id === 'about';
     TAGS.forEach(([label, bg, fg], i) => {
+      if (light && !foot && bg === '#ffffff'){ els[i].style.setProperty('--bg', '#1b1b1b'); els[i].style.setProperty('--fg', 'rgba(255,255,255,.4)'); return; }
       const white = FOOT_WHITE.has(label);
       els[i].style.setProperty('--bg', foot ? (white ? '#fff' : '#000') : bg);
       els[i].style.setProperty('--fg', foot ? (white ? 'rgba(0,0,0,.2)' : 'rgba(255,255,255,.4)') : fg);
