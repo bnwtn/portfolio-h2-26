@@ -23,7 +23,7 @@
 <link rel="icon" type="image/svg+xml" href="img/mark.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,500&family=IBM+Plex+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* ============================================================
    Billy Newton · Portfolio 2027
@@ -526,6 +526,68 @@ html:has(body.on-end){background:#000} html:has(body.on-end.end-blue){background
   .about-left{grid-template-columns:1fr}
   .lockup{font-size:clamp(1.6rem, 9.5vw, 3rem)}
 }
+
+/* ============================================================
+   ALTERNATIVE VERSION (index-about.html): nav bar, long scrolling About (Figma 694:21661 / 705:22569),
+   Projects as a table that opens (Figma 636:14776). Numbers are Figma px at 1920, times --u.
+   ============================================================ */
+:root{ --u:calc(100vw / 1920); --ink:#fff; --ground:#181818 }
+body{background:#181818}
+#about{--ink:#000; --ground:#fff}   /* About is a white page from its first line; it darkens as Projects arrives */
+body:not([data-solo]) .crumbs{display:none}   /* the nav bar takes over from the breadcrumb, except inside a project */
+
+/* ---------- nav: always the small centred pill; dark over dark, light over white (body.lit) ---------- */
+.nav{position:fixed; z-index:55; top:max(12px, calc(32 * var(--u))); left:50%; width:var(--pill, max-content);
+  display:flex; align-items:center; justify-content:space-between; gap:max(12px, calc(20 * var(--u)));
+  padding:max(10px, calc(12.96 * var(--u))) max(12px, calc(17.82 * var(--u))); border-radius:max(9px, calc(11.48 * var(--u)));
+  background:rgba(37,37,37,.9); color:#fff; -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px);
+  font-size:max(14px, calc(24.3 * var(--u))); line-height:1.1; letter-spacing:-.03em; white-space:nowrap;
+  transform:translate(-50%, 0); transition:background-color .4s var(--ease-io), color .4s var(--ease-io), opacity .4s var(--ease-io), transform .6s var(--ease), visibility 0s}
+body.lit .nav{background:rgba(246,246,246,.92); color:#000}
+body.on-cover .nav, body.on-end .nav, body[data-solo] .nav{opacity:0; visibility:hidden; transform:translate(-50%, -14px); transition:opacity .3s var(--ease-io), transform .4s var(--ease), visibility 0s .3s}
+.nav .mk{flex:none; display:block; width:1.0667em; height:1.0667em} .nav .mk svg{display:block; width:100%; height:100%; fill:currentColor}
+.nav .ln{display:flex; align-items:center; gap:max(12px, calc(20 * var(--u)))}
+.nav .ln > *{opacity:.45; transition:opacity .3s var(--ease-soft)}
+.nav .ln a:hover, .nav .ln a.on{opacity:1}
+.nav .ln .off{opacity:.16; cursor:default}
+
+/* ---------- about ---------- */
+#about{min-height:0; padding:0; color:var(--ink); background:var(--ground); transition:background-color .75s var(--ease-io), color .75s var(--ease-io)}
+.say{margin:0; font-size:calc(72.296 * var(--u)); line-height:1.14; letter-spacing:-.03em; font-weight:500; margin-block:-.207em -.206em}   /* = text-box trim to cap height / baseline (Inter at 1.14), done with margins: Chrome re-applied the trim to only the first lines while scrolling, which opened an 11px gap */
+.say .wd{opacity:.13} /* each word is inked in by scroll position (JS) */
+#about{position:relative} #about > .mkr{position:absolute; left:0; width:1px; pointer-events:none} #about > .ma{top:0; height:100svh} #about > .mb{top:calc(490 * var(--u)); height:calc(800 * var(--u))} /* where the arrow keys stop */
+.ab-open{padding-top:calc(125 * var(--u))}
+.ab-open .say{margin-left:calc(40 * var(--u)); width:calc(1510 * var(--u))}
+.ab-track{padding:calc(68 * var(--u)) 0 0}
+.ab-track .say{margin-left:calc(542 * var(--u)); width:calc(1310 * var(--u))}
+/* the third statement stands on its own, like the first two */
+.ab-third{padding-top:calc(68 * var(--u))}   /* the same gap as between the first two */ .ab-third .say{margin-left:calc(40 * var(--u)); width:calc(1510 * var(--u))}   /* full width, like the first */
+/* the photo passes by: a square on the right that travels faster than the page (JS), never held; framed wide enough to take in the orange chair */
+.ab-pass{height:calc(125 * var(--u))}   /* the card hugs the text: the same space below the last line as above the first */
+.ab-ball{position:absolute; left:0; top:0; z-index:3; width:var(--d); height:var(--d); margin:0; border-radius:50%; overflow:hidden; will-change:transform; cursor:grab; touch-action:pan-y; visibility:hidden; --d:calc(448 * var(--u))}
+.ab-ball img{display:block; width:100%; height:100%; object-fit:cover; pointer-events:none; user-select:none}   /* the whole picture: head to the orange chair */
+/* the end of About: white fades into the dark of Projects, no hard edge (by the time the section itself turns dark, only this is on screen) */
+/* About is a white card with rounded corners on the dark ground, inset like the cover card; Projects follows below it.
+   Inside, the Figma units are of the card's width, so the layout keeps its proportions */
+#about{margin:0 var(--pad) var(--pad); border-radius:var(--radius); overflow:clip; --u:calc((100vw - 2 * var(--pad)) / 1920)}
+body:not([data-solo]) .logo{left:max(16px, calc(40 * var(--u)))}
+body.no-mark .logo{opacity:0; pointer-events:none}
+
+@media (max-width: 900px){
+  #about{margin:0 12px 12px}
+  .say{font-size:clamp(28px, 7.7vw, 54px); width:auto; margin:-.207em 0 -.206em}
+  .ab-third{padding:44px var(--pad) 0} .ab-third .say{width:auto; margin-left:0}
+  #about{padding-bottom:56px !important} .ab-ball{--d:min(calc(100% - 2 * var(--pad)), 420px); margin:48px auto 0 !important}
+  .ab-open .say,.ab-track .say{width:auto; margin:-.207em 0 -.206em}
+  .ab-open{padding:92px var(--pad) 0} .ab-track{padding:44px var(--pad) 0 calc(var(--pad) * 2.5)}
+  body:not([data-solo]):not(.on-end) .logo{opacity:0; pointer-events:none}   /* the nav carries the mark */
+  .say br{display:none} #about > .mb{top:460px; height:760px}
+}
+/* phones and reduced motion: no pinning, the two crops simply follow each other */
+/* phones and reduced motion: the photo just sits in the page, in its circle */
+@media (max-width: 900px), (prefers-reduced-motion: reduce){
+  #about{padding-bottom:calc(80 * var(--u))} .ab-pass{display:none} .ab-ball{position:relative; visibility:visible; transform:none !important; margin:calc(80 * var(--u)) auto 0 calc(1879 * var(--u) - var(--d)); cursor:auto}
+}
 </style>
 </head>
 <body class="on-cover">
@@ -536,6 +598,7 @@ html:has(body.on-end){background:#000} html:has(body.on-end.end-blue){background
   <div class="c0"><a href="#cover">Billy Newton</a><span class="seg" id="seg0"></span></div>
   <span class="seg" id="seg1"></span><span class="seg" id="seg2"></span><span class="seg" id="seg3"></span>
 </nav>
+<nav class="nav" id="nav" aria-label="Main"><a class="mk" id="navMark" href="#cover" aria-label="Back to the top"></a><div class="ln"><a href="#work">Work</a><a href="#about">About</a><a href="#end">Contact</a></div></nav>
 <a class="logo" href="#cover" aria-label="Back to the top"><svg viewBox="0 0 62.3522 62.3577" fill="currentColor" xmlns="http://www.w3.org/2000/svg" id="logoSvg"></svg></a>
 <div class="pager mono" aria-hidden="true"><b id="pagerNum">01 / 01</b><span class="name" id="pagerName"></span></div>
 <div class="dots" id="dots" aria-label="Slides in this project"></div>
@@ -549,27 +612,15 @@ html:has(body.on-end){background:#000} html:has(body.on-end.end-blue){background
   </div>
 </section>
 
-<!-- ================= 02 about ================= -->
-<section id="about" class="light" data-step data-crumbs="About me" data-title="About me">
-  <div class="grid">
-    <div class="about-left">
-      <div>
-        <h2 class="display rv">Billy<br>Newton</h2>
-        <p class="display rv" style="--d:120ms; color:color-mix(in srgb,#000 20%,transparent)">AI Creative<br>Technologist</p>
-      </div>
-      <ul class="skills rv" style="--d:240ms" id="skills"><li>Visual Design</li><li>Brand Systems</li><li>Product</li><li>Motion</li><li>Ai Development</li></ul>
-    </div>
-    <div class="about-photo" data-parallax="0.12"><picture><source media="(max-width: 900px)" srcset="img/about-photo-mobile.jpg" width="1400" height="702"><img src="img/about-photo.jpg" alt="Billy Newton working on a laptop in a black jacket, sat in an orange chair by a window" width="892" height="2160" fetchpriority="high"></picture></div>
-    <div class="body about-copy rv" style="--d:160ms">
-      <p>Hands-on builder and creative technologist with six years inside Checkout.com's Marketing team, specialising in turning manual, high-friction GTM and creative workflows into scalable, AI-assisted systems.</p>
-      <p>Proven track record of taking messy marketing and commercial processes (specifically, product-focused acceleration in RFPs, global campaigns and demos) from prototype to reliable, company-wide applications using Claude Code and Figma, connecting tools through APIs and turning painful processes into custom LLM skills.</p>
-      <p>Combines deep institutional knowledge of revenue and brand motion with systems thinking, clear technical judgement, and proactive enablement that helps marketers self-serve with confidence.</p>
-    </div>
-    <div class="body about-copy rv" style="--d:280ms">
-      <p>I start slow, with pen and paper, until I see what's really wrong. Then I move fast: build it, ship it, and write it up so the whole team gets better.</p>
-      <p>Outside work: 20+ years on BMX and mountain bikes made me DIY, calm under pressure, and hooked on getting better. Now that means making music, reading a lot, and studying architecture, interiors, fashion and print.</p>
-    </div>
-  </div>
+<!-- ================= 02 about (alternative) ================= -->
+<section id="about">
+  <h2 class="sr-only" style="position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0)">About Billy Newton</h2>
+  <i class="mkr ma" data-step data-crumbs="About me" data-title="About me"></i><i class="mkr mb" data-step data-crumbs="About me" data-title="About me"></i>
+  <div class="ab-open"><p class="say">Hands-on builder and creative technologist with six years inside Checkout.com’s Marketing team, specialising in turning manual, high-friction GTM and creative workflows into scalable, AI-assisted systems.</p></div>
+  <div class="ab-track"><p class="say">Proven track record of taking messy marketing and commercial processes (specifically, product-focused acceleration in RFPs, global campaigns and demos) from prototype to reliable, company-wide applications using Claude Code and Figma, connecting tools through APIs and turning painful processes into custom LLM skills.</p></div>
+  <div class="ab-third" data-step data-crumbs="About me" data-title="About me"><p class="say">Combines deep institutional knowledge of revenue and brand motion with systems thinking, clear technical judgement, and proactive enablement that helps marketers self-serve with confidence.</p></div>
+  <div class="ab-pass" id="abPass"></div>
+  <figure class="ab-ball" id="abBall"><img src="img/about-photo-full.jpg" alt="Billy Newton working on a laptop in a black jacket, sat in an orange chair by a window" width="2000" height="2000" loading="lazy"></figure>
 </section>
 
 <!-- ================= 03 contents ================= -->
@@ -1299,6 +1350,87 @@ const Deck = (() => {
   $$('#skills li').forEach(prep);
 })();
 
+/* ============================================================ 4b. alternative version: nav, scrolling About, project table */
+(() => {
+  const body = document.body, root = document.documentElement, about = $('#about'), work = $('#work'), pass = $('#abPass'), ball = $('#abBall'), third = $('.ab-third');
+  const nav = $('#nav'), links = $$('.ln a', nav), still = matchMedia('(max-width: 900px), (prefers-reduced-motion: reduce)');
+  $('#navMark').innerHTML = `<svg viewBox="0 0 62.3522 62.3577" aria-hidden="true">${$('#logoSvg').innerHTML}</svg>`;
+  const u = () => about.clientWidth / 1920, ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2, span = (p, a, b) => clamp01((p - a) / (b - a));
+
+  /* statements: one span per word. A word inks in as it rises past the lower part of the screen, left to right along its line */
+  const says = $$('.say', about).map(el => { const t = el.innerHTML.replace(/<br>/g, ' <br> ').trim().split(/\s+/), words = []; el.textContent = '';
+    t.forEach(w => { if (w === '<br>'){ el.append(document.createElement('br')); return; } const s = document.createElement('span'); s.className = 'wd'; s.innerHTML = w; el.append(s, ' '); words.push({ s, y:0, x:0, o:-1 }); });
+    return { el, words, lh:0 }; });
+  const measure = () => {
+    says.forEach(S => { const r = S.el.getBoundingClientRect(); S.lh = parseFloat(getComputedStyle(S.el).lineHeight); S.words.forEach(w => { const q = w.s.getBoundingClientRect(); w.y = q.top - r.top; w.x = (q.left - r.left) / r.width; }); });
+    const cs = getComputedStyle(nav), ln = $('.ln', nav); root.style.setProperty('--pill', Math.ceil($('#navMark').offsetWidth + parseFloat(cs.columnGap) + ln.scrollWidth + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)) + 'px'); };
+  const ink = (S, f) => S.words.forEach(w => { const o = reduced ? 1 : +(.13 + .87 * f(w)).toFixed(3); if (o !== w.o){ w.o = o; w.s.style.opacity = o; } });
+
+
+  /* the photo, in a circle: when you are reading the third statement it drops in from above the screen and lands at the bottom of the card.
+     The pointer is a heavy invisible disc, so a hit pings it away (it bounces off the card's sides and floor). Phones and reduced motion: it simply sits there */
+  const drop = (() => {
+    const Mt = window.Matter; if (!Mt){ return { check(){}, reset(){} }; }
+    const { Engine, Bodies, Body, Composite } = Mt;
+    let eng = null, b = null, hand = null, walls = [], raf = 0, last = 0, quiet = 0, state = 'up', D = 0, W = 0, H = 0, ptr = null, armed = false;
+    const place = () => { const p = b.position; ball.style.transform = `translate3d(${(p.x - D / 2).toFixed(1)}px, ${(p.y - D / 2).toFixed(1)}px, 0) rotate(${b.angle.toFixed(4)}rad)`; };
+    function build(){ /* world in the card's own px: the floor is the card's bottom edge, the walls its sides */
+      if (eng){ Composite.clear(eng.world, false); Engine.clear(eng); }
+      D = ball.offsetWidth; W = about.clientWidth; H = about.offsetHeight; const u1 = W / 1920, T = 400;
+      eng = Engine.create({ gravity: { x: 0, y: 2.4 } });   /* a quick, heavy drop */
+      walls = [Bodies.rectangle(W / 2, H - 41 * u1 + T / 2, W * 3, T, { isStatic: true }), Bodies.rectangle(-T / 2, H / 2, T, H * 4, { isStatic: true }), Bodies.rectangle(W + T / 2, H / 2, T, H * 4, { isStatic: true })];
+      b = Bodies.circle(W - 41 * u1 - D / 2, -D, D / 2, { restitution: .55, friction: .04, frictionAir: .008, density: .002 });
+      hand = Bodies.circle(-9999, -9999, Math.max(18, 30 * u1), { isStatic: false, inertia: Infinity, density: .5, frictionAir: 0, restitution: .9 });
+      Composite.add(eng.world, [...walls, b, hand]); }   /* nothing in the text stops it: it falls straight past to the floor */
+    function start(){ if (!raf){ last = performance.now(); raf = requestAnimationFrame(step); } }
+    function step(now){ const dt = Math.min(1000 / 30, now - last || 16); last = now;
+      if (ptr && ptr.live){ let vx = (ptr.x - hand.position.x) * .6, vy = (ptr.y - hand.position.y) * .6; const m = Math.hypot(vx, vy), k = m > 60 ? 60 / m : 1; Body.setVelocity(hand, { x: vx * k, y: vy * k }); }
+      else { Body.setPosition(hand, { x: -9999, y: -9999 }); Body.setVelocity(hand, { x: 0, y: 0 }); }
+      /* weighted at the bottom, like a roly-poly: however it lands or spins, it rocks back upright */
+      Body.setAngularVelocity(b, b.angularVelocity * .985 - Math.sin(b.angle) * .0016 * dt / 16);
+      Engine.update(eng, dt); place();
+      const moving = b.speed > .08 || Math.abs(b.angularVelocity) > .002 || Math.abs(Math.sin(b.angle)) > .01 || ptr && ptr.live;
+      quiet = moving ? 0 : quiet + dt; raf = quiet > 800 ? 0 : requestAnimationFrame(step); }
+    /* drop it the moment the cursor reaches the card (or the card fills most of the screen); scroll back above it and it waits up there again */
+    function check(vh){ if (reduced) return;
+      const t = third.getBoundingClientRect(), ab = about.getBoundingClientRect();
+      if (state === 'up' && (armed || ab.top < vh * .35)){ armed = false; build();
+        /* from just above the top of the screen, wherever the card is */
+        Body.setPosition(b, { x: W - 41 * (W / 1920) - D / 2, y: -ab.top - D * .7 }); Body.setVelocity(b, { x: 0, y: 6 }); Body.setAngularVelocity(b, 0);   /* straight down, no spin */
+        ball.style.visibility = 'visible'; state = 'down'; start(); }
+      else if (state === 'down' && ab.top > vh * .9){ state = 'up'; ball.style.visibility = 'hidden'; cancelAnimationFrame(raf); raf = 0; } }
+    function reset(){ cancelAnimationFrame(raf); raf = 0; if (eng) Engine.clear(eng); eng = null; state = 'up'; ball.style.transform = ''; ball.style.visibility = ''; }
+    const toLocal = e => { const r = about.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    about.addEventListener('pointerenter', e => { if (state === 'up' && e.pointerType !== 'touch' && !still.matches){ armed = true; check(innerHeight); } });   /* the cursor reaches the card: drop */
+    addEventListener('pointermove', e => { if (state !== 'down' || e.pointerType === 'touch') return; const q = toLocal(e);
+      if (!ptr){ ptr = { live: true }; Body.setPosition(hand, q); } ptr.x = q.x; ptr.y = q.y; ptr.live = q.y > 0 && q.y < H; start(); }, { passive: true });
+    document.documentElement.addEventListener('pointerleave', () => { if (ptr) ptr.live = false; });
+    addEventListener('resize', () => { if (state === 'down' && !still.matches){ const was = b.position, rx = was.x / W, y = was.y; build(); Body.setPosition(b, { x: rx * W, y: Math.min(y, H - D) }); start(); } });
+    return { check, reset };
+  })();
+
+  function upd(){
+    if (body.dataset.solo){ body.classList.remove('lit', 'dusk', 'no-mark', 'in-about'); return; }
+    const vh = innerHeight, ab = about.getBoundingClientRect(), wk = work.getBoundingClientRect(), mid = vh / 2;
+    /* About is white from the start and turns dark as Projects arrives. The pill changes with whatever is behind it */
+    const dusk = wk.top < vh * .5,   /* past the fade into Projects: the nav goes dark */ line = nav.offsetTop + nav.offsetHeight / 2, lit = !dusk && ab.top < line; body.classList.toggle('dusk', dusk); body.classList.toggle('lit', lit);
+    if (!body.classList.contains('on-end')) themeColor.content = lit ? '#ffffff' : '#181818';
+    body.classList.toggle('in-about', ab.top < mid && ab.bottom > mid);
+    body.classList.toggle('no-mark', ab.top > vh * .12 && ab.top < vh || ab.top < -vh * .9 && wk.top > vh * .25); /* the big mark steps aside when text passes under it */
+    says.forEach(S => { const top = S.el.getBoundingClientRect().top;
+      if (top > vh * 1.1 || top < -S.el.offsetHeight - vh) return;
+      ink(S, w => clamp01((vh * .84 - (top + w.y + w.x * S.lh)) / (S.lh * 1.3))); });
+    if (!still.matches) drop.check(vh);
+    const at = ab.top <= mid && ab.bottom >= mid ? '#about' : wk.top <= mid && wk.bottom >= mid ? '#work' : '';
+    links.forEach(a => { const on = a.getAttribute('href') === at; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+  }
+  let tick = false; const ask = () => { if (!tick){ tick = true; requestAnimationFrame(() => { tick = false; upd(); }); } };
+  addEventListener('scroll', ask, {passive:true}); addEventListener('resize', () => { measure(); ask(); });
+  still.addEventListener('change', () => { drop.reset(); measure(); ask(); });
+  if (document.fonts) document.fonts.ready.then(() => { measure(); upd(); }); measure(); upd();
+
+})();
+
 /* ============================================================ 5. the slider — Full → Focused → Stylised (Figma Component 4) */
 (() => {
   const root = $('#slider'); if (!root) return;
@@ -1547,7 +1679,7 @@ const Deck = (() => {
   fit();
   if (reduced || !engine){ show(true); return; }
   /* v3: the footer's side of the blow-up (blowup-v3.js): after the pills land they fall away and every word on the footer becomes balloons; when they float off, the name's letters rise back in */
-  window.Footer = { stage, contact, letters, dropTags: dropFloor, get settledAt(){ return settledAt; }, get blueAt(){ return blueAt; }, rise(list){ again = new Set(list); list.forEach(c => place(c, 430)); nameIn = false; t0 = performance.now(); } };
+  window.Footer = { carryOn: () => atEnd(), stage, contact, letters, dropTags: dropFloor, get settledAt(){ return settledAt; }, get blueAt(){ return blueAt; }, rise(list){ again = new Set(list); list.forEach(c => place(c, 430)); nameIn = false; t0 = performance.now(); } };
   show(false);
   /* the loop: once the footer has played out (it has turned blue), carrying on scrolling down at the very end takes the visitor back to the cover,
      under the site's veil. The cover replays its intro as it comes into view, and this footer re-arms as it leaves, so the whole thing starts again. */
@@ -1559,12 +1691,21 @@ const Deck = (() => {
   const loopBack = () => { if (looping) return; looping = true; pushed = 0; const v = $('#veil');
     const t = performance.now(); hush = t + 700; hushCap = t + 2400;
     v.classList.add('on'); setTimeout(() => { scrollTo({ top: 0, behavior: 'instant' }); requestAnimationFrame(() => requestAnimationFrame(() => { v.classList.remove('on'); looping = false; })); }, 260); };
-  const more = d => { if (!isBlue || looping || !atEnd()) { pushed = 0; return; } pushed += d; if (pushed > (touchY === null ? LOOP_WHEEL : LOOP_SWIPE)) loopBack(); };
+  /* carrying on past the end, by wheel, swipe or key, works like the right arrow: first the balloons, then, once they are all up, back to the cover.
+     A new push is needed for each (a pause, then scroll again; or a long insistent scroll), so the flick that brought you here can't skip anything */
+  let fresh = false, lastPush = 0;
+  const filling = () => { const s = window.Blowup && window.Blowup.session; return !!s && s.sc.name === 'footer' && s.phase === 'up' && performance.now() - s.t0 < s.fullAt; };
+  const more = (d, key) => { const t = performance.now(), gap = t - lastPush; lastPush = t;
+    if (looping || !atEnd() || !nameIn && !isBlue || wantBlow || filling()){ pushed = 0; fresh = false; return; }
+    if (key || gap > 1500 || !fresh && gap > 220){ fresh = true; pushed = 0; } pushed += d;
+    const toBalloons = !isBlue && window.Blowup && window.Blowup.state === 'rest'; if (!isBlue && !toBalloons) return;
+    const need = touchY !== null ? (toBalloons ? 40 : LOOP_SWIPE) : (toBalloons ? 80 : LOOP_WHEEL);
+    if (pushed > (fresh ? need : need + 1600)){ pushed = 0; fresh = false; if (toBalloons) wantBlow = true; else loopBack(); } };
   addEventListener('wheel', e => { if (e.deltaY > 0) more(e.deltaY); else pushed = 0; }, {passive:true});
   addEventListener('touchstart', e => { touchY = e.touches[0].clientY; pushed = 0; }, {passive:true});
   addEventListener('touchmove', e => { if (touchY === null) return; const y = e.touches[0].clientY; if (y < touchY) more(touchY - y); touchY = y; }, {passive:true});
   addEventListener('touchend', () => { touchY = null; pushed = 0; }, {passive:true});
-  addEventListener('keydown', e => { if (['ArrowDown', 'PageDown', 'End', ' '].includes(e.key) && document.activeElement === document.body) more(LOOP_WHEEL + 1); });
+  addEventListener('keydown', e => { if (!e.repeat && ['ArrowDown', 'PageDown', 'End', ' '].includes(e.key) && document.activeElement === document.body) more(LOOP_WHEEL + 1, true); });
   /* right arrow on the footer: the first press sets the balloons off (even while the pills are still falling); presses while the words are still inflating
      are ignored; once they are all up (or have floated away) the next press goes back to the cover. Without the balloons it goes straight back. */
   const onRight = e => { if (e.repeat || phase === 'idle') return;   /* a held key, or the footer is still scrolling in */
@@ -1572,13 +1713,34 @@ const Deck = (() => {
     if (!isBlue && B && B.state === 'rest'){ wantBlow = true; return; }
     if (s && s.sc.name === 'footer' && s.phase === 'up' && performance.now() - s.t0 < s.fullAt) return;
     loopBack(); };
+  /* a click on the footer sets the balloons off as soon as the labels start to fall (not on the contact links, and not at the end of a drag) */
+  let downAt = null;
+  addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; }, {passive:true});
+  end.addEventListener('click', e => { const moved = downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 8; downAt = null;
+    if (moved || e.target.closest('a[href]') || phase === 'idle' || isBlue) return;   /* any time once it is up: the balloons go as the labels start to fall */
+    if (window.Blowup && window.Blowup.state === 'rest') wantBlow = true; });
+  /* B on the footer works from the moment it arrives, like the right arrow: no waiting for the falling labels to land */
+  addEventListener('keydown', e => { if (e.key.toLowerCase() === 'b' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && phase !== 'idle' && !isBlue && document.body.classList.contains('on-end') && window.Blowup && window.Blowup.state === 'rest') wantBlow = true; });
   addEventListener('keydown', e => { if (e.key === 'ArrowRight' && !e.metaKey && !e.ctrlKey && !e.altKey && !document.querySelector('dialog[open]') && document.body.classList.contains('on-end')) onRight(e); });
 
   /* plays once per visit: scrolling back up off the footer re-arms it */
   new IntersectionObserver(([en]) => { if (en.intersectionRatio >= .6) play(); else if (!en.isIntersecting && en.boundingClientRect.top > 0) reset(); }, {threshold:[0, .6]}).observe(end);
 })();
 </script>
+<script>
+/* arriving on the site: the intro glitch plays once, then the name goes straight into balloons, which stay until the visitor does something
+   (not when the page opens part-way down, or after any scroll, click or key) */
+window.BLOW_EARLY = true;
+(() => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || location.hash && location.hash !== '#cover') return;
+  let touched = false; ['wheel', 'keydown', 'touchstart', 'pointerdown'].forEach(t => addEventListener(t, () => { touched = true; }, { once: true, passive: true }));
+  const t0 = performance.now(), go = () => { if (touched || scrollY > 10 || document.hidden) return;
+    const B = window.Blowup; if (B && B.state === 'rest' && document.body.classList.contains('on-cover')){ B.blow(); return; }
+    if (performance.now() - t0 < 9000) setTimeout(go, 120); };
+  setTimeout(go, 1600);   /* the intro: 400ms delay + 4 x 80ms stagger + 750ms per line */
+})();
+</script>
 <script src="idle-tags.js" defer></script> <!-- the site-wide idle tags; they stay off the footer, which drops its own -->
-<script src="blowup-v3.js" defer></script> <!-- v3 idea: after 10s idle on the cover (15s on the footer, after its pills) the letters of the name inflate into balloons and fill the screen -->
+<script src="blowup-v3.js?v=4" defer></script> <!-- v3 idea: after 10s idle on the cover (15s on the footer, after its pills) the letters of the name inflate into balloons and fill the screen -->
 </body>
 </html>

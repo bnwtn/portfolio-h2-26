@@ -293,7 +293,7 @@ void main(){
     ready = await build([...new Set(nameChars().map(c => c.orig))], family);                     // the cover's letters first
     if (ready) await build([...new Set(footWords.flat().map(el => el.textContent))], family);   // then the rest of the footer's
   }
-  setTimeout(prepare, 1400);
+  setTimeout(prepare, window.BLOW_EARLY ? 250 : 1400);   // a page that blows the name up straight after the intro (index-about.html) builds the letters during it
 
   /* ============================================================ 4. where it happens: the cover, and the footer after its pills */
   const { Engine, Bodies, Body, Composite, Constraint, Vector } = M;
@@ -460,10 +460,16 @@ void main(){
   let lastInput = performance.now();
   const poke = () => { lastInput = performance.now(); };
   ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(t => addEventListener(t, poke, { passive: true }));
-  ['wheel', 'touchmove', 'scroll'].forEach(t => addEventListener(t, () => away(), { passive: true }));
+  /* on a footer that offers carryOn (index-about.html), scrolling on at the very end belongs to the footer; scrolling back up still lets the balloons go */
+  const footHolds = () => !!(st && st.sc.name === 'footer' && F.carryOn && F.carryOn());
+  ['wheel', 'touchmove', 'scroll'].forEach(t => addEventListener(t, e => { if (footHolds() && !(e.deltaY < 0)) return; away(); }, { passive: true }));
   addEventListener('keydown', e => {
+    /* B works even when a link or button still has focus from a click; only typing in a field is left alone */
+    const typing = document.activeElement && document.activeElement.matches('input, textarea, select, [contenteditable]');
+    if (e.key.toLowerCase() === 'b' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && !typing){ if (st) away(); else if (!blocked()) blow(); return; }
     if (e.metaKey || e.ctrlKey || e.altKey || document.activeElement !== document.body) return away();
     if (e.key === 'ArrowRight' && st && st.sc.name === 'footer') return;   // the footer decides what the right arrow does (index.html, onRight)
+    if (['ArrowDown', 'PageDown', 'End', ' '].includes(e.key) && footHolds()) return;
     const k = e.key.toLowerCase();
     if (k === 'b'){ if (st) away(); else if (!blocked()) blow(); return; }
     if (k === 'c' && st){ st.ci = (st.ci + 1) % st.sc.cols.length; st.sc.round = st.ci + 1; st.sc.dress(st.items, st.ci); return; }
