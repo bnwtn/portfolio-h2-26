@@ -89,8 +89,6 @@ h1,h2,h3{margin:0; font-weight:500}
 .list dd:empty{margin:0 0 .6em}
 
 /* ---------- fixed chrome ---------- */
-.progress{position:fixed; top:0; left:0; height:2px; width:100%; z-index:60; pointer-events:none; mix-blend-mode:difference}
-.progress i{display:block; height:100%; width:100%; background:#fff; transform-origin:0 50%; transform:scaleX(0)}
 .crumbs{
   position:fixed; top:0; left:0; right:0; z-index:50; pointer-events:none;
   padding:calc(var(--pad) * .68) var(--pad) 0; mix-blend-mode:difference; color:#fff;
@@ -566,8 +564,8 @@ html:has(body.on-end){background:#000} html:has(body.on-end.end-blue){background
    ============================================================ */
 :root{ --u:calc(100vw / 1920); --ink:#fff; --ground:#181818 }
 body{background:#181818}
-#about{--ink:#000; --ground:#fff}   /* About is a white page from its first line; it darkens as Projects arrives */
-body:not([data-solo]) .crumbs{display:none}   /* the nav bar takes over from the breadcrumb, except inside a project */
+#about{--ink:#fff; --ground:#000}   /* About is black with white text at every size, like the cover card */
+.crumbs{display:none !important}   /* the centred nav bar replaces the breadcrumb and its Problem / Ambition / Solution labels everywhere */
 
 /* ---------- nav: always the small centred pill; dark over dark, light over white (body.lit) ---------- */
 .nav{position:fixed; z-index:55; top:max(12px, calc(32 * var(--u))); left:50%; width:var(--pill, max-content);
@@ -577,7 +575,7 @@ body:not([data-solo]) .crumbs{display:none}   /* the nav bar takes over from the
   font-size:max(14px, calc(24.3 * var(--u))); line-height:1.1; letter-spacing:-.03em; white-space:nowrap;
   transform:translate(-50%, 0); transition:background-color .4s var(--ease-io), color .4s var(--ease-io), opacity .4s var(--ease-io), transform .6s var(--ease), visibility 0s}
 body.lit .nav{background:rgba(246,246,246,.92); color:#000}
-body.on-cover .nav, body.on-end .nav, body[data-solo] .nav{opacity:0; visibility:hidden; transform:translate(-50%, -14px); transition:opacity .3s var(--ease-io), transform .4s var(--ease), visibility 0s .3s}
+body:not([data-solo]).on-cover .nav, body:not([data-solo]).on-end .nav{opacity:0; visibility:hidden; transform:translate(-50%, -14px); transition:opacity .3s var(--ease-io), transform .4s var(--ease), visibility 0s .3s}
 .nav .mk{flex:none; display:block; width:1.0667em; height:1.0667em} .nav .mk svg{display:block; width:100%; height:100%; fill:currentColor}
 .nav .ln{display:flex; align-items:center; gap:max(12px, calc(20 * var(--u)))}
 .nav .ln > *{opacity:.45; transition:opacity .3s var(--ease-soft)}
@@ -600,18 +598,20 @@ body.on-cover .nav, body.on-end .nav, body[data-solo] .nav{opacity:0; visibility
 .ab-ball{position:absolute; left:0; top:0; z-index:3; width:var(--d); height:var(--d); margin:0; border-radius:50%; overflow:hidden; will-change:transform; cursor:grab; touch-action:pan-y; visibility:hidden; --d:calc(448 * var(--u))}
 .ab-ball img{display:block; width:100%; height:100%; object-fit:cover; pointer-events:none; user-select:none}   /* the whole picture: head to the orange chair */
 /* the end of About: white fades into the dark of Projects, no hard edge (by the time the section itself turns dark, only this is on screen) */
-/* About is a white card with rounded corners on the dark ground, inset like the cover card; Projects follows below it.
+/* About is a black card with rounded corners on the dark ground, inset like the cover card; Projects follows below it.
    Inside, the Figma units are of the card's width, so the layout keeps its proportions */
 #about{margin:0 var(--pad) var(--pad); border-radius:var(--radius); overflow:clip; --u:calc((100vw - 2 * var(--pad)) / 1920)}
 body:not([data-solo]) .logo{left:max(16px, calc(40 * var(--u)))}
 body.no-mark .logo{opacity:0; pointer-events:none}
 
 @media (max-width: 900px){
-  #about{margin:0 12px 12px}
-  /* the same reading size as the project pages. The card is cropped to the text: as much white under the last line as above the first */
-  .ab-open .say,.ab-track .say,.ab-third .say{font-size:var(--read); line-height:1.16; letter-spacing:-.035em; width:auto; margin:-.207em 0 -.206em}
-  .ab-open{padding:84px 24px 0} .ab-track,.ab-third{padding:34px 24px 0}
-  #about{padding-bottom:0} .ab-pass{height:84px} .ab-ball{--d:clamp(84px, 26vw, 112px)}
+  /* Figma 789:1880: black, edge to edge, no card. Sizes are shares of a 390px screen and the columns are in em, so the lines break the same on every phone */
+  .nav{top:20px}
+  #about{margin:0; padding:0; border-radius:0; font-size:5.94vw}
+  .ab-open .say,.ab-track .say,.ab-third .say{font-size:inherit; line-height:1.16; letter-spacing:-.035em; margin:0}
+  .ab-open{padding:3.45em 0 0 24px} .ab-track{padding:1.53em 0 0 calc(24px + 2.66em)} .ab-third{padding:1.16em 0 0 24px}
+  .ab-open .say{width:11.3em} .ab-track .say{width:11.83em} .ab-third .say{width:11.75em}
+  .ab-pass{height:5.1em} .ab-ball{--d:57.08vw}
   body:not([data-solo]):not(.on-end) .logo{opacity:0; pointer-events:none}   /* the nav carries the mark */
   .say br{display:none} #about > .mb{top:460px; height:760px}
 }
@@ -624,7 +624,6 @@ body.no-mark .logo{opacity:0; pointer-events:none}
 <body class="on-cover">
 
 <!-- ================= fixed chrome ================= -->
-<div class="progress" aria-hidden="true"><i id="progress"></i></div>
 <nav class="crumbs" aria-label="Where you are">
   <div class="c0"><a href="#cover">Billy Newton</a><span class="seg" id="seg0"></span></div>
   <span class="seg" id="seg1"></span><span class="seg" id="seg2"></span><span class="seg" id="seg3"></span>
@@ -648,7 +647,7 @@ body.no-mark .logo{opacity:0; pointer-events:none}
   <h2 class="sr-only" style="position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0)">About Billy Newton</h2>
   <i class="mkr ma" data-step data-crumbs="About me" data-title="About me"></i><i class="mkr mb" data-step data-crumbs="About me" data-title="About me"></i>
   <div class="ab-open"><p class="say">Hands-on builder and creative technologist with six years inside Checkout.com’s Marketing team, specialising in turning manual, high-friction GTM and creative workflows into scalable, AI-assisted systems.</p></div>
-  <div class="ab-track"><p class="say">Proven track record of taking messy marketing and commercial processes (specifically, product-focused acceleration in RFPs, global campaigns and demos) from prototype to reliable, company-wide applications using Claude Code and Figma, connecting tools through APIs and turning painful processes into custom LLM skills.</p></div>
+  <div class="ab-track"><p class="say">Proven track record of&nbsp;taking messy marketing&nbsp;and commercial&nbsp;processes. Standardising GTM operations for product demos and campaigns, from prototype to reliable, company-wide applications using Claude&nbsp;Code and Figma, connecting tools through APIs and turning painful processes into custom LLM skills.</p></div>
   <div class="ab-third" data-step data-crumbs="About me" data-title="About me"><p class="say">Combines deep institutional knowledge of revenue and brand motion with systems thinking, clear technical judgement, and proactive enablement that helps marketers self-serve with confidence.</p></div>
   <div class="ab-pass" id="abPass"></div>
   <figure class="ab-ball" id="abBall"><img src="img/about-photo-full.jpg" alt="Billy Newton working on a laptop in a black jacket, sat in an orange chair by a window" width="2000" height="2000" loading="lazy"></figure>
@@ -1308,7 +1307,6 @@ const Deck = (() => {
     }
     if (best < 0){ let bd = Infinity; steps.forEach((s, n) => { const r = s.el.getBoundingClientRect(); if (s.d && flowMQ.matches){ /* flow mode: slides are blocks */ } else if (s.d) return; const c = r.top + r.height/2, dist = Math.abs(c - mid); if (r.top <= mid && r.bottom >= mid && dist < bd){ best = n; bd = dist; } }); }
     if (best >= 0) activate(best);
-    $('#progress').style.transform = `scaleX(${clamp01(scrollY / (document.documentElement.scrollHeight - vh))})`;
   }
   const fitFrames = () => $$('.stage').forEach(s => { if (s.clientWidth) s.style.setProperty('--k', s.clientWidth / 1920); });
   let ticking = false;
@@ -1405,21 +1403,24 @@ const Deck = (() => {
   const drop = (() => {
     const Mt = window.Matter; if (!Mt){ return { check(){}, reset(){} }; }
     const { Engine, Bodies, Body, Composite } = Mt;
-    let eng = null, b = null, hand = null, walls = [], raf = 0, last = 0, quiet = 0, state = 'up', D = 0, W = 0, H = 0, ptr = null, armed = false;
+    let eng = null, b = null, ledge = null, hand = null, walls = [], raf = 0, last = 0, quiet = 0, state = 'up', D = 0, W = 0, H = 0, ptr = null, armed = false;
     const place = () => { const p = b.position; ball.style.transform = `translate3d(${(p.x - D / 2).toFixed(1)}px, ${(p.y - D / 2).toFixed(1)}px, 0) rotate(${b.angle.toFixed(4)}rad)`; };
+    /* phones: it settles where the design has it, over the middle statement (Figma 776:20582); the first touch knocks it off and it falls to the floor */
+    let knocked = false; const restX = () => W - (flowMQ.matches ? W * .0626 : 41 * W / 1920) - D / 2, restY = () => W * 1.7297;
     function build(){ /* world in the card's own px: the floor is the card's bottom edge, the walls its sides */
       if (eng){ Composite.clear(eng.world, false); Engine.clear(eng); }
       D = ball.offsetWidth; W = about.clientWidth; H = about.offsetHeight; const u1 = W / 1920, T = 400;
       eng = Engine.create({ gravity: { x: 0, y: 2.4 } });   /* a quick, heavy drop */
       walls = [Bodies.rectangle(W / 2, H - 41 * u1 + T / 2, W * 3, T, { isStatic: true }), Bodies.rectangle(-T / 2, H / 2, T, H * 4, { isStatic: true }), Bodies.rectangle(W + T / 2, H / 2, T, H * 4, { isStatic: true })];
-      b = Bodies.circle(W - 41 * u1 - D / 2, -D, D / 2, { restitution: .55, friction: .04, frictionAir: .008, density: .002 });
-      Composite.add(eng.world, [...walls, b]); }   /* nothing in the text stops it: it falls straight past to the floor */
+      b = Bodies.circle(restX(), -D, D / 2, { restitution: .55, friction: .04, frictionAir: .008, density: .002 });
+      Composite.add(eng.world, [...walls, b]);
+      ledge = flowMQ.matches && !knocked ? Bodies.rectangle(W / 2, restY() + T / 2, W * 3, T, { isStatic: true }) : null; if (ledge) Composite.add(eng.world, ledge); }   /* nothing in the text stops it: it falls straight past to the floor */
     /* every time the cursor touches it, it pings off: the moment the pointer goes from outside the circle to inside it
        (by moving, or by the ball rolling or the page scrolling under a still cursor) it gets a kick away from the pointer, harder for a fast flick */
     function touch(now){ if (!ptr) return;
       const r = about.getBoundingClientRect(), x = ptr.cx - r.left, y = ptr.cy - r.top, live = ptr.live && y > 0 && y < H;
       const p = b.position, dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy), inside = live && d < D / 2 + 2;
-      if (inside && !ptr.in && now - ptr.t > 90){ ptr.t = now;
+      if (inside && !ptr.in && now - ptr.t > 90){ ptr.t = now; if (ledge){ Composite.remove(eng.world, ledge); ledge = null; } knocked = true;
         const nx = d > 1 ? dx / d : 0, ny = d > 1 ? dy / d : -1, k = Math.min(1.4, Math.max(.7, D / 300)),
               sp = Math.min(30, 11 + Math.hypot(ptr.vx, ptr.vy) * .45) * k;
         Body.setVelocity(b, { x: nx * sp + ptr.vx * .25, y: ny * sp - 5 * k });
@@ -1436,10 +1437,10 @@ const Deck = (() => {
     /* drop it the moment the cursor reaches the card (or the card fills most of the screen); scroll back above it and it waits up there again */
     function check(vh){ if (reduced) return;
       const t = third.getBoundingClientRect(), ab = about.getBoundingClientRect();
-      if (state === 'up' && (armed || ab.top < vh * .35 && (!flowMQ.matches || ab.bottom < vh + 40))){   /* phones: the card is taller than the screen, so wait until the landing spot is in view */
-        armed = false; build();
+      if (state === 'up' && (armed || ab.top < vh * .35 && (!flowMQ.matches || ab.top + about.clientWidth * 1.7297 < vh))){   /* phones: wait until the landing spot is in view */
+        armed = false; knocked = false; build();
         /* from just above the top of the screen, wherever the card is */
-        Body.setPosition(b, { x: W - 41 * (W / 1920) - D / 2, y: -ab.top - D * .7 }); Body.setVelocity(b, { x: 0, y: 6 }); Body.setAngularVelocity(b, 0);   /* straight down, no spin */
+        Body.setPosition(b, { x: restX(), y: -ab.top - D * .7 }); Body.setVelocity(b, { x: 0, y: 6 }); Body.setAngularVelocity(b, 0);   /* straight down, no spin */
         ball.style.visibility = 'visible'; state = 'down'; start(); }
       else if (state === 'down' && ab.top > vh * .9){ state = 'up'; ball.style.visibility = 'hidden'; cancelAnimationFrame(raf); raf = 0; } }
     function reset(){ cancelAnimationFrame(raf); raf = 0; if (eng) Engine.clear(eng); eng = null; state = 'up'; ball.style.transform = ''; ball.style.visibility = ''; }
@@ -1459,11 +1460,14 @@ const Deck = (() => {
   })();
 
   function upd(){
-    if (body.dataset.solo){ body.classList.remove('lit', 'dusk', 'no-mark', 'in-about'); return; }
+    if (body.dataset.solo){ body.classList.remove('dusk', 'no-mark', 'in-about');
+      /* inside a project the pill follows the page: light on the white phone article, on desktop whatever slide is showing */
+      const st = $(`#${body.dataset.solo} .stage`); body.classList.toggle('lit', flowMQ.matches || !!st && st.dataset.theme === 'light' && !(parseFloat(st.style.getPropertyValue('--dim')) > .3));
+      links.forEach(a => { const on = a.getAttribute('href') === '#work'; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); return; }
     const vh = innerHeight, ab = about.getBoundingClientRect(), wk = work.getBoundingClientRect(), mid = vh / 2;
-    /* About is white from the start and turns dark as Projects arrives. The pill changes with whatever is behind it */
-    const dusk = wk.top < vh * .5,   /* past the fade into Projects: the nav goes dark */ line = nav.offsetTop + nav.offsetHeight / 2, lit = !dusk && ab.top < line; body.classList.toggle('dusk', dusk); body.classList.toggle('lit', lit);
-    if (!body.classList.contains('on-end')) themeColor.content = lit ? '#ffffff' : '#181818';
+    /* About is black, Projects dark grey */
+    const dusk = wk.top < vh * .5,   /* past the fade into Projects: the nav goes dark */ line = nav.offsetTop + nav.offsetHeight / 2, onAbout = !dusk && ab.top < line; body.classList.toggle('dusk', dusk); body.classList.remove('lit');   /* About is black: the pill stays dark (it only goes light inside a project) */
+    if (!body.classList.contains('on-end')) themeColor.content = flowMQ.matches && onAbout ? '#000000' : '#181818';
     body.classList.toggle('in-about', ab.top < mid && ab.bottom > mid);
     body.classList.toggle('no-mark', ab.top > vh * .12 && ab.top < vh || ab.top < -vh * .9 && wk.top > vh * .25); /* the big mark steps aside when text passes under it */
     /* line by line: a line turns fully black the moment its middle rises past 84% of the screen, and dims again if you scroll back below it.
