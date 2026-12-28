@@ -1,8 +1,10 @@
 /* ============================================================
    Billy Newton · Portfolio 2027 · idle skill tags
    After IDLE_MS without input the skill tags drop in under gravity
-   (same behaviour as the 404 page). The cursor shoves them around and
-   they can be grabbed and thrown. Scrolling, a key press or a touch
+   (same behaviour as the 404 page). Once they have landed the cursor is a
+   magnet: tags near it lift off, circle it and trail after it; a click
+   scatters them and they fall again (a second click clears them). They can
+   still be grabbed and thrown. Scrolling, a key press or a touch
    drops the floor so they fall away, then the idle clock restarts.
    Once someone grabs a tag the pile is theirs: it stays put to play with,
    until they click or tap anywhere off the tags, or double-click anywhere.
@@ -87,7 +89,8 @@
   // anything that moves the page clears the pile
   ['wheel','keydown','touchmove','scroll'].forEach(t => addEventListener(t, () => world && world.clear(), {passive:true}));
   // clicking off the tags always clears them, even a pile someone has played with
-  addEventListener('pointerdown', e => { if (world && !e.target.closest?.('.itag')) world.clear(true); }, {passive:true});
+  // (unless the cursor is holding some in orbit: then the click scatters those first)
+  addEventListener('pointerdown', e => { if (world && !e.target.closest?.('.itag') && !world.scatter(e)) world.clear(true); }, {passive:true});
   // a double click anywhere, the tags included, always clears them
   // (not when the clicks were grabs: quick grab-and-throws would read as a double click)
   let dragged = 0, downAt = null;
@@ -108,10 +111,7 @@
 
   function paint(){
     const foot = document.body.classList.contains('on-end');
-    // on the white About card the white tags would vanish, so there they are black
-    const sec = document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('section'), light = !!sec && sec.id === 'about';
     TAGS.forEach(([label, bg, fg], i) => {
-      if (light && !foot && bg === '#ffffff'){ els[i].style.setProperty('--bg', '#1b1b1b'); els[i].style.setProperty('--fg', 'rgba(255,255,255,.4)'); return; }
       const white = FOOT_WHITE.has(label);
       els[i].style.setProperty('--bg', foot ? (white ? '#fff' : '#000') : bg);
       els[i].style.setProperty('--fg', foot ? (white ? 'rgba(0,0,0,.2)' : 'rgba(255,255,255,.4)') : fg);
@@ -172,9 +172,45 @@
     const onMove = e => {
       if (!ptr.live){ Body.setPosition(hand, {x:e.clientX, y:e.clientY}); Body.setVelocity(hand, {x:0, y:0}); ptr.live = true; }
       ptr.x = e.clientX; ptr.y = e.clientY;
-      if (grab) grab.c.pointA = {x:e.clientX, y:e.clientY}; else handOn(true);
+      ptr.mouse = e.pointerType !== 'touch';
+      if (grab && ptr.mouse && !(e.buttons & 1)) release();   // the button came up outside the window: let go
+      if (grab) grab.c.pointA = {x:e.clientX, y:e.clientY}; else handOn(!ptr.mouse);   // the magnet replaces the shove for a mouse
     };
     const onLeave = () => { ptr.live = false; handOn(false); };
+
+    // the magnet: a landed tag that comes within reach takes its own place in orbit around the cursor: four on an inner ellipse,
+    // the rest on an outer one (wider than tall, as the tags are), all turning slowly. A damped spring pulls it to its place, its
+    // weight is cancelled and it passes through the other tags. Forces are per unit of mass, in px / ms^2
+    const G = 1.1e-3, K = 1.8e-5, C = .0056, MAX = .005;
+    let offUntil = 0, turn = 0;
+    const free = b => { if (floorOn) b.collisionFilter.mask = 0xFFFFFFFF; };
+    const reach = () => Math.max(300, Math.min(innerWidth * .34, 600));
+    const magnet = (now, dt) => {
+      const on = ptr.live && ptr.mouse && !grab && floorOn && now > offUntil, R0 = reach();
+      turn += dt;
+      items.forEach((it, i) => {
+        const b = it.b, was = it.held;
+        it.held = on && !!b.isLive && Math.hypot(b.position.x - ptr.x, b.position.y - ptr.y) < (was ? R0 * 1.9 : R0);
+        if (was !== it.held && it.held) b.collisionFilter.mask = 1; else if (was && !it.held) free(b);
+        it.pull = it.held ? Math.min(1, (it.pull || 0) + dt / 500) : 0;      // picks up gently
+        if (!it.held) return;
+        const inner = i < 4, n = inner ? 4 : items.length - 4, a = (inner ? i : i - 4 + .5) / n * Math.PI * 2 + turn * (inner ? 7e-4 : 4.5e-4);
+        let fx = -K * (b.position.x - ptr.x - Math.cos(a) * it.h * (inner ? 2.5 : 5)), fy = -K * (b.position.y - ptr.y - Math.sin(a) * it.h * (inner ? 1.7 : 3.4));
+        const f = Math.hypot(fx, fy), q = f > MAX ? MAX / f : 1, m = b.mass * it.pull;
+        fx = fx * q - C * b.velocity.x / 16.67; fy = fy * q - C * b.velocity.y / 16.67;
+        Body.applyForce(b, b.position, {x:m * fx, y:m * (fy - G)});
+        Body.setAngularVelocity(b, b.angularVelocity * .95 - Math.sin(b.angle - Math.max(-.3, Math.min(.3, b.velocity.x * .02))) * .003);   // stays readable, leans into a move
+      });
+    };
+    const scatter = (e, held = items.filter(it => it.held)) => {
+      if (!held.length) return false;
+      offUntil = performance.now() + 1700;
+      held.forEach(it => {
+        const a = Math.atan2(it.b.position.y - e.clientY, it.b.position.x - e.clientX) + (Math.random() - .5) * .5, v = 20 + Math.random() * 12;
+        Body.setVelocity(it.b, {x:Math.cos(a) * v, y:Math.sin(a) * v - 6}); Body.setAngularVelocity(it.b, (Math.random() - .5) * .16); it.held = false; it.pull = 0; free(it.b);
+      });
+      return true;
+    };
     const steer = () => {
       if (!ptr.live) return Body.setPosition(hand, {x:-999, y:-999});
       const cap = 45, vx = (ptr.x - hand.position.x) * .6, vy = (ptr.y - hand.position.y) * .6;
@@ -186,10 +222,10 @@
     const downs = items.map(it => {
       const fn = e => {
         e.stopPropagation();
+        const p = {x:e.clientX, y:e.clientY}, held = items.filter(o => o.held), was = kept;
         kept = true; it.live();
-        const p = {x:e.clientX, y:e.clientY};
         const local = Vector.rotate(Vector.sub(p, it.b.position), -it.b.angle);
-        grab = {it, c: Constraint.create({pointA:p, bodyB:it.b, pointB:Vector.rotate(local, it.b.angle), stiffness:.2, damping:.1, length:0})};
+        grab = {it, p, held, was, t:performance.now(), c: Constraint.create({pointA:p, bodyB:it.b, pointB:Vector.rotate(local, it.b.angle), stiffness:.2, damping:.1, length:0})};
         Composite.add(engine.world, grab.c);
         it.el.classList.add('drag');
         handOn(false);                                 // the held tag goes where the pointer goes
@@ -197,7 +233,9 @@
       };
       it.el.addEventListener('pointerdown', fn); return fn;
     });
-    const release = () => { if (!grab) return; Composite.remove(engine.world, grab.c); grab.it.el.classList.remove('drag'); grab = null; };
+    const release = e => { if (!grab) return; const g = grab; Composite.remove(engine.world, g.c); g.it.el.classList.remove('drag'); grab = null;
+      // a plain click on a tag that was in orbit is a click on the orbit: scatter it
+      if (e && e.type === 'pointerup' && g.held.length && performance.now() - g.t < 350 && Math.hypot(e.clientX - g.p.x, e.clientY - g.p.y) < 6){ kept = g.was; scatter(e, g.held); } };
     const onResize = () => {
       buildWalls();
       items.forEach(({b, w, h}) => {                   // keep everything on screen
@@ -223,8 +261,9 @@
 
     let last = performance.now();
     (function tick(now){
-      steer();
-      Engine.update(engine, Math.min(now - last, 32)); last = now;
+      const dt = Math.min(now - last, 32); last = now;
+      steer(); magnet(now, dt);
+      Engine.update(engine, dt);
       for (const {el, b, w, h} of items){
         el.style.transform = `translate(${b.position.x - w/2}px, ${b.position.y - h/2}px) rotate(${b.angle}rad)`;
       }
@@ -234,6 +273,7 @@
     })(last);
 
     return {
+      scatter,
       clear(force){
         if (!floorOn || (kept && !force)) return;
         floorOn = false; release(); handOn(false); scrim.classList.remove('on');

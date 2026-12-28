@@ -616,6 +616,12 @@ body.no-mark .logo{opacity:0; pointer-events:none}
   body:not([data-solo]):not(.on-end) .logo{opacity:0; pointer-events:none}   /* the nav carries the mark */
   .say br{display:none} #about > .mb{top:460px; height:760px}
 }
+/* Projects on phones: big, left aligned, wrapped onto as many lines as each name needs */
+@media (max-width: 900px){
+  #work{justify-items:start; align-items:end; padding:96px 20px 28px}
+  .index{align-items:flex-start; gap:clamp(24px, 8.5vw, 44px)}
+  .index a{font-size:clamp(48px, 16.1vw, 92px); line-height:.94; letter-spacing:-.065em; text-align:left; text-wrap:wrap; opacity:1}
+}
 /* reduced motion: the photo just sits in the page, in its circle */
 @media (prefers-reduced-motion: reduce){
   #about{padding-bottom:calc(80 * var(--u))} .ab-pass{display:none} .ab-ball{position:relative; visibility:visible; transform:none !important; margin:calc(80 * var(--u)) auto 0 calc(1879 * var(--u) - var(--d)); cursor:auto}
