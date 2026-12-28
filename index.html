@@ -472,7 +472,40 @@ body.on-end .crumbs{opacity:0; pointer-events:none; transition:opacity .4s var(-
   .m-people .pcard{width:auto}
   .m-slack{display:grid; gap:12px}
   .m-slack .slack{position:static; width:auto}
+
+  /* type: display-size titles and figures, one reading size shared with About (22px on a 390px phone) */
+  :root{--read:clamp(19px, 5.64vw, 34px)}
+  .mob{padding-left:20px; padding-right:20px}
+  .m-head h1, .m-sub{font-size:clamp(46px, 15.4vw, 104px); line-height:.92; letter-spacing:-.065em}
+  .m-head h1{margin-top:12px}
+  .mob .m-text{font-size:var(--read); line-height:1.16; letter-spacing:-.035em; font-weight:500}
+  .mob .m-label{font-size:15px; line-height:1.14; letter-spacing:-.02em; margin-bottom:16px}
+  .mob .m-label + *{margin-top:0 !important}
+  .mob > .m-text + *, .mob > .m-numbers + *, .mob > .m-stats + *{margin-top:84px}
+  .mob > .m-media + .m-text, .mob > .m-media + .m-numbers, .mob > .m-media + .m-stats{margin-top:64px}
+  .m-numbers p:not(.m-cap){font-size:clamp(66px, 23.6vw, 150px); line-height:.88; letter-spacing:-.07em}
+  .m-numbers p:not(.m-cap) + p:not(.m-cap){margin-top:28px}
+  .m-numbers .m-cap{font-size:17px; margin-top:22px}
+  .m-stats{--stat:clamp(56px, 19vw, 120px); gap:64px}
+  .m-stats .stat .n{line-height:.92; letter-spacing:-.065em} .m-stats .stat .l, .m-stats .year{font-size:17px} .m-stats .stat + .stat{margin-top:34px}
+  .m-feedback .fb-text{font-size:19px; line-height:1.26; letter-spacing:-.025em}
+  #ps .m-text *, #ps .m-numbers *{font-weight:500 !important}   /* Internal Apps: no bold */
+
+  /* a long Problem or Ambition folds into a row that opens (section 4c) */
+  .mob > .m-drop{border-block:1px solid rgba(0,0,0,.14)}
+  .mob > * + .m-drop, .mob > .m-drop + *{margin-top:64px !important}
+  .mob > .m-drop + .m-drop{margin-top:0 !important; border-top:0}
+  .md-btn{all:unset; box-sizing:border-box; display:flex; align-items:center; justify-content:space-between; width:100%; padding:22px 0; cursor:pointer; -webkit-tap-highlight-color:transparent}
+  .md-btn:focus-visible{outline:2px solid #186aff; outline-offset:2px}
+  .md-x{position:relative; flex:none; width:16px; height:16px}
+  .md-x::before, .md-x::after{content:""; position:absolute; left:0; top:7.25px; width:16px; height:1.5px; background:currentColor; transition:transform .45s cubic-bezier(.22,1,.36,1)}
+  .md-x::after{transform:rotate(90deg)}
+  .m-drop.open .md-x::before{transform:rotate(180deg)} .m-drop.open .md-x::after{transform:rotate(180deg)}
+  .md-body{display:grid; grid-template-rows:0fr; visibility:hidden; opacity:0; transition:grid-template-rows .5s cubic-bezier(.22,1,.36,1), opacity .3s, visibility 0s .5s}
+  .m-drop.open .md-body{grid-template-rows:1fr; visibility:visible; opacity:1; transition:grid-template-rows .5s cubic-bezier(.22,1,.36,1), opacity .4s .08s, visibility 0s}
+  .md-in{overflow:hidden; min-height:0} .md-in > :first-child{margin-top:0 !important} .md-in > :last-child{margin-bottom:0; padding-bottom:34px}
 }
+@media (max-width: 900px) and (prefers-reduced-motion: reduce){ .md-body, .m-drop.open .md-body, .md-x::before, .md-x::after{transition:none} }
 /* ============================================================
    FLOW MODE (narrow screens): decks un-pin and read top to bottom
    ============================================================ */
@@ -575,17 +608,15 @@ body.no-mark .logo{opacity:0; pointer-events:none}
 
 @media (max-width: 900px){
   #about{margin:0 12px 12px}
-  .say{font-size:clamp(28px, 7.7vw, 54px); width:auto; margin:-.207em 0 -.206em}
-  .ab-third{padding:44px var(--pad) 0} .ab-third .say{width:auto; margin-left:0}
-  #about{padding-bottom:56px !important} .ab-ball{--d:min(calc(100% - 2 * var(--pad)), 420px); margin:48px auto 0 !important}
-  .ab-open .say,.ab-track .say{width:auto; margin:-.207em 0 -.206em}
-  .ab-open{padding:92px var(--pad) 0} .ab-track{padding:44px var(--pad) 0 calc(var(--pad) * 2.5)}
+  /* the same reading size as the project pages. The card is cropped to the text: as much white under the last line as above the first */
+  .ab-open .say,.ab-track .say,.ab-third .say{font-size:var(--read); line-height:1.16; letter-spacing:-.035em; width:auto; margin:-.207em 0 -.206em}
+  .ab-open{padding:84px 24px 0} .ab-track,.ab-third{padding:34px 24px 0}
+  #about{padding-bottom:0} .ab-pass{height:84px} .ab-ball{--d:clamp(84px, 26vw, 112px)}
   body:not([data-solo]):not(.on-end) .logo{opacity:0; pointer-events:none}   /* the nav carries the mark */
   .say br{display:none} #about > .mb{top:460px; height:760px}
 }
-/* phones and reduced motion: no pinning, the two crops simply follow each other */
-/* phones and reduced motion: the photo just sits in the page, in its circle */
-@media (max-width: 900px), (prefers-reduced-motion: reduce){
+/* reduced motion: the photo just sits in the page, in its circle */
+@media (prefers-reduced-motion: reduce){
   #about{padding-bottom:calc(80 * var(--u))} .ab-pass{display:none} .ab-ball{position:relative; visibility:visible; transform:none !important; margin:calc(80 * var(--u)) auto 0 calc(1879 * var(--u) - var(--d)); cursor:auto}
 }
 </style>
@@ -1353,7 +1384,7 @@ const Deck = (() => {
 /* ============================================================ 4b. alternative version: nav, scrolling About, project table */
 (() => {
   const body = document.body, root = document.documentElement, about = $('#about'), work = $('#work'), pass = $('#abPass'), ball = $('#abBall'), third = $('.ab-third');
-  const nav = $('#nav'), links = $$('.ln a', nav), still = matchMedia('(max-width: 900px), (prefers-reduced-motion: reduce)');
+  const nav = $('#nav'), links = $$('.ln a', nav), still = matchMedia('(prefers-reduced-motion: reduce)');
   $('#navMark').innerHTML = `<svg viewBox="0 0 62.3522 62.3577" aria-hidden="true">${$('#logoSvg').innerHTML}</svg>`;
   const u = () => about.clientWidth / 1920, ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2, span = (p, a, b) => clamp01((p - a) / (b - a));
 
@@ -1370,7 +1401,7 @@ const Deck = (() => {
 
 
   /* the photo, in a circle: when you are reading the third statement it drops in from above the screen and lands at the bottom of the card.
-     The pointer is a heavy invisible disc, so a hit pings it away (it bounces off the card's sides and floor). Phones and reduced motion: it simply sits there */
+     The pointer is a heavy invisible disc, so a hit pings it away (it bounces off the card's sides and floor). A finger does the same on a phone. Reduced motion: it simply sits there */
   const drop = (() => {
     const Mt = window.Matter; if (!Mt){ return { check(){}, reset(){} }; }
     const { Engine, Bodies, Body, Composite } = Mt;
@@ -1405,7 +1436,8 @@ const Deck = (() => {
     /* drop it the moment the cursor reaches the card (or the card fills most of the screen); scroll back above it and it waits up there again */
     function check(vh){ if (reduced) return;
       const t = third.getBoundingClientRect(), ab = about.getBoundingClientRect();
-      if (state === 'up' && (armed || ab.top < vh * .35)){ armed = false; build();
+      if (state === 'up' && (armed || ab.top < vh * .35 && (!flowMQ.matches || ab.bottom < vh + 40))){   /* phones: the card is taller than the screen, so wait until the landing spot is in view */
+        armed = false; build();
         /* from just above the top of the screen, wherever the card is */
         Body.setPosition(b, { x: W - 41 * (W / 1920) - D / 2, y: -ab.top - D * .7 }); Body.setVelocity(b, { x: 0, y: 6 }); Body.setAngularVelocity(b, 0);   /* straight down, no spin */
         ball.style.visibility = 'visible'; state = 'down'; start(); }
@@ -1413,12 +1445,16 @@ const Deck = (() => {
     function reset(){ cancelAnimationFrame(raf); raf = 0; if (eng) Engine.clear(eng); eng = null; state = 'up'; ball.style.transform = ''; ball.style.visibility = ''; }
     const toLocal = e => { const r = about.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
     about.addEventListener('pointerenter', e => { if (state === 'up' && e.pointerType !== 'touch' && !still.matches){ armed = true; check(innerHeight); } });   /* the cursor reaches the card: drop */
-    addEventListener('pointermove', e => { if (state !== 'down' || e.pointerType === 'touch') return; const q = toLocal(e);
+    /* a finger: touching the photo pings it; lifting (or the page taking over to scroll) lets go */
+    addEventListener('pointerdown', e => { if (state !== 'down' || e.pointerType !== 'touch') return;
+      ptr = { live: true, in: false, t: 0, vx: 0, vy: 0, cx: e.clientX, cy: e.clientY, at: e.timeStamp }; touch(performance.now()); start(); }, { passive: true });
+    ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, e => { if (ptr && e.pointerType === 'touch') ptr.live = ptr.in = false; }, { passive: true }));
+    addEventListener('pointermove', e => { if (state !== 'down') return; const q = toLocal(e);
       if (!ptr) ptr = { live: true, in: false, t: 0, vx: 0, vy: 0, cx: e.clientX, cy: e.clientY, at: e.timeStamp };
       const dt = Math.max(8, e.timeStamp - ptr.at) / 16.67; ptr.vx = (e.clientX - ptr.cx) / dt; ptr.vy = (e.clientY - ptr.cy) / dt;   /* px per frame */
       ptr.cx = e.clientX; ptr.cy = e.clientY; ptr.at = e.timeStamp; ptr.live = q.y > 0 && q.y < H; touch(performance.now()); start(); }, { passive: true });
     document.documentElement.addEventListener('pointerleave', () => { if (ptr) ptr.live = false; });
-    addEventListener('resize', () => { if (state === 'down' && !still.matches){ const was = b.position, rx = was.x / W, y = was.y; build(); Body.setPosition(b, { x: rx * W, y: Math.min(y, H - D) }); start(); } });
+    addEventListener('resize', () => { if (state === 'down' && !still.matches && (about.clientWidth !== W || about.offsetHeight !== H)){ const was = b.position, rx = was.x / W, y = was.y; build(); Body.setPosition(b, { x: rx * W, y: Math.min(y, H - D) }); start(); } });
     return { check, reset };
   })();
 
@@ -1447,6 +1483,17 @@ const Deck = (() => {
   if (document.fonts) document.fonts.ready.then(() => { measure(); upd(); }); measure(); upd();
 
 })();
+
+/* ============================================================ 4c. phone project pages: a long Problem or Ambition becomes a dropdown, closed to start */
+$$('.mob > .m-text').forEach((box, i) => {
+  const label = box.querySelector('.m-label'), name = label && label.textContent.trim();
+  if (!/^(Problem|Ambition)$/.test(name) || box.textContent.trim().split(/\s+/).length < 45) return;   /* short ones stay open */
+  const h = document.createElement('h2'), btn = document.createElement('button'), body = document.createElement('div'), inner = document.createElement('div');
+  h.style.cssText = 'margin:0; font:inherit; letter-spacing:inherit'; btn.type = 'button'; btn.className = 'md-btn'; body.className = 'md-body'; inner.className = 'md-in'; body.id = 'md-' + i;
+  btn.innerHTML = `<span>${name}</span><span class="md-x" aria-hidden="true"></span>`; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', body.id);
+  label.remove(); inner.append(...box.childNodes); body.append(inner); h.append(btn); box.append(h, body); box.classList.add('m-drop');
+  btn.addEventListener('click', () => btn.setAttribute('aria-expanded', String(box.classList.toggle('open'))));
+});
 
 /* ============================================================ 5. the slider — Full → Focused → Stylised (Figma Component 4) */
 (() => {
