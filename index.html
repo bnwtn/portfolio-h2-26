@@ -585,7 +585,9 @@ body:not([data-solo]).on-cover .nav, body:not([data-solo]).on-end .nav{opacity:0
 /* ---------- about ---------- */
 #about{min-height:0; padding:0; color:var(--ink); background:var(--ground); transition:background-color .75s var(--ease-io), color .75s var(--ease-io)}
 .say{margin:0; font-size:calc(72.296 * var(--u)); line-height:1.14; letter-spacing:-.03em; font-weight:500; margin-block:-.207em -.206em}   /* = text-box trim to cap height / baseline (Inter at 1.14), done with margins: Chrome re-applied the trim to only the first lines while scrolling, which opened an 11px gap */
-.say .wd{opacity:.13; transition:opacity .38s cubic-bezier(.16,1,.3,1)} /* each LINE inks in at once, crisply, as it crosses the reading line (JS); no movement */
+.say .wd{display:inline-block; opacity:0; transform:translateY(.45em); transition:opacity .25s linear, transform 0s .25s}   /* waiting below: nothing there yet */
+.say .wd.in{opacity:1; transform:none; transition:opacity .9s cubic-bezier(.33,0,.2,1) var(--wait, 0s), transform 1.1s cubic-bezier(.16,1,.3,1) var(--wait, 0s)}   /* a whole line fades in and rises as one, then the next line down (JS sets --wait per line) */
+@media (prefers-reduced-motion: reduce){ .say .wd, .say .wd.in{transform:none; transition:none} }
 #about{position:relative} #about > .mkr{position:absolute; left:0; width:1px; pointer-events:none} #about > .ma{top:0; height:100svh} #about > .mb{top:calc(490 * var(--u)); height:calc(800 * var(--u))} /* where the arrow keys stop */
 .ab-open{padding-top:calc(125 * var(--u))}
 .ab-open .say{margin-left:calc(40 * var(--u)); width:calc(1510 * var(--u))}
@@ -605,13 +607,12 @@ body:not([data-solo]) .logo{left:max(16px, calc(40 * var(--u)))}
 body.no-mark .logo{opacity:0; pointer-events:none}
 
 @media (max-width: 900px){
-  /* Figma 789:1880: black, edge to edge, no card. Sizes are shares of a 390px screen and the columns are in em, so the lines break the same on every phone */
+  /* the same black card as desktop, in line with the cover card; type is a share of the screen's width (23px at 390). The three statements run as one flow: same left edge, full width, a blank line apart */
   .nav{top:20px}
-  #about{margin:0; padding:0; border-radius:0; font-size:5.94vw}
+  #about{padding:0; font-size:5.94vw}
   .ab-open .say,.ab-track .say,.ab-third .say{font-size:inherit; line-height:1.16; letter-spacing:-.035em; margin:0}
-  .ab-open{padding:3.45em 0 0 24px} .ab-track{padding:1.53em 0 0 calc(24px + 2.66em)} .ab-third{padding:1.16em 0 0 24px}
-  .ab-open .say{width:11.3em} .ab-track .say{width:11.83em} .ab-third .say{width:11.75em}
-  .ab-pass{height:5.1em} .ab-ball{--d:57.08vw}
+  .ab-open{padding:3.45em 20px 0} .ab-track,.ab-third{padding:1.16em 20px 0} .ab-open .say,.ab-track .say,.ab-third .say{width:auto}
+  .ab-pass{height:72vw} .ab-ball{--d:57.08vw}   /* room under the text for the photo to land without covering it */
   body:not([data-solo]):not(.on-end) .logo{opacity:0; pointer-events:none}   /* the nav carries the mark */
   .say br{display:none} #about > .mb{top:460px; height:760px}
 }
@@ -647,7 +648,7 @@ body.no-mark .logo{opacity:0; pointer-events:none}
   <h2 class="sr-only" style="position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0)">About Billy Newton</h2>
   <i class="mkr ma" data-step data-crumbs="About me" data-title="About me"></i><i class="mkr mb" data-step data-crumbs="About me" data-title="About me"></i>
   <div class="ab-open"><p class="say">Hands-on builder and creative technologist with six years inside Checkout.com’s Marketing team, specialising in turning manual, high-friction GTM and creative workflows into scalable, AI-assisted systems.</p></div>
-  <div class="ab-track"><p class="say">Proven track record of&nbsp;taking messy marketing&nbsp;and commercial&nbsp;processes. Standardising GTM operations for product demos and campaigns, from prototype to reliable, company-wide applications using Claude&nbsp;Code and Figma, connecting tools through APIs and turning painful processes into custom LLM skills.</p></div>
+  <div class="ab-track"><p class="say">Proven track record of taking messy marketing and commercial processes. Standardising GTM operations for investor decks, product demonstrations, and campaigns, creating company-wide applications using Claude Code and Figma, connecting tools and turning painful processes into custom skills.</p></div>
   <div class="ab-third" data-step data-crumbs="About me" data-title="About me"><p class="say">Combines deep institutional knowledge of revenue and brand motion with systems thinking, clear technical judgement, and proactive enablement that helps marketers self-serve with confidence.</p></div>
   <div class="ab-pass" id="abPass"></div>
   <figure class="ab-ball" id="abBall"><img src="img/about-photo-full.jpg" alt="Billy Newton working on a laptop in a black jacket, sat in an orange chair by a window" width="2000" height="2000" loading="lazy"></figure>
@@ -1390,8 +1391,8 @@ const Deck = (() => {
   const says = $$('.say', about).map(el => { const t = el.innerHTML.replace(/<br>/g, ' <br> ').trim().split(/\s+/), words = []; el.textContent = '';
     t.forEach(w => { if (w === '<br>'){ el.append(document.createElement('br')); return; } const s = document.createElement('span'); s.className = 'wd'; s.innerHTML = w; el.append(s, ' '); words.push({ s, y:0, x:0, o:-1 }); });
     return { el, words, lh:0 }; });
-  const measure = () => {
-    says.forEach(S => { const r = S.el.getBoundingClientRect(); S.lh = parseFloat(getComputedStyle(S.el).lineHeight); S.words.forEach(w => { const q = w.s.getBoundingClientRect(); w.y = q.top - r.top; w.x = (q.left - r.left) / r.width; });
+  const measure = () => {   /* layout positions (offset*), so words that are still moving don't upset it */
+    says.forEach(S => { const t0 = S.el.offsetTop, l0 = S.el.offsetLeft, wd = S.el.offsetWidth; S.lh = parseFloat(getComputedStyle(S.el).lineHeight); S.words.forEach(w => { w.y = w.s.offsetTop - t0; w.x = (w.s.offsetLeft - l0) / wd; });
       /* group the words into the lines they wrap to */
       const m = new Map(); S.words.forEach(w => { const k = Math.round(w.y / 4); if (!m.has(k)) m.set(k, { y: w.y, words: [], on: undefined }); m.get(k).words.push(w); });
       S.lines = [...m.values()].sort((a, b) => a.y - b.y); });
@@ -1403,24 +1404,22 @@ const Deck = (() => {
   const drop = (() => {
     const Mt = window.Matter; if (!Mt){ return { check(){}, reset(){} }; }
     const { Engine, Bodies, Body, Composite } = Mt;
-    let eng = null, b = null, ledge = null, hand = null, walls = [], raf = 0, last = 0, quiet = 0, state = 'up', D = 0, W = 0, H = 0, ptr = null, armed = false;
+    let eng = null, b = null, hand = null, walls = [], raf = 0, last = 0, quiet = 0, state = 'up', D = 0, W = 0, H = 0, ptr = null, armed = false;
     const place = () => { const p = b.position; ball.style.transform = `translate3d(${(p.x - D / 2).toFixed(1)}px, ${(p.y - D / 2).toFixed(1)}px, 0) rotate(${b.angle.toFixed(4)}rad)`; };
-    /* phones: it settles where the design has it, over the middle statement (Figma 776:20582); the first touch knocks it off and it falls to the floor */
-    let knocked = false; const restX = () => W - (flowMQ.matches ? W * .0626 : 41 * W / 1920) - D / 2, restY = () => W * 1.7297;
+    const inset = () => flowMQ.matches ? 20 : 41 * W / 1920, restX = () => W - inset() - D / 2;   /* space between the photo and the card's floor / right side */
     function build(){ /* world in the card's own px: the floor is the card's bottom edge, the walls its sides */
       if (eng){ Composite.clear(eng.world, false); Engine.clear(eng); }
-      D = ball.offsetWidth; W = about.clientWidth; H = about.offsetHeight; const u1 = W / 1920, T = 400;
+      D = ball.offsetWidth; W = about.clientWidth; H = about.offsetHeight; const T = 400;
       eng = Engine.create({ gravity: { x: 0, y: 2.4 } });   /* a quick, heavy drop */
-      walls = [Bodies.rectangle(W / 2, H - 41 * u1 + T / 2, W * 3, T, { isStatic: true }), Bodies.rectangle(-T / 2, H / 2, T, H * 4, { isStatic: true }), Bodies.rectangle(W + T / 2, H / 2, T, H * 4, { isStatic: true })];
+      walls = [Bodies.rectangle(W / 2, H - inset() + T / 2, W * 3, T, { isStatic: true }), Bodies.rectangle(-T / 2, H / 2, T, H * 4, { isStatic: true }), Bodies.rectangle(W + T / 2, H / 2, T, H * 4, { isStatic: true })];
       b = Bodies.circle(restX(), -D, D / 2, { restitution: .55, friction: .04, frictionAir: .008, density: .002 });
-      Composite.add(eng.world, [...walls, b]);
-      ledge = flowMQ.matches && !knocked ? Bodies.rectangle(W / 2, restY() + T / 2, W * 3, T, { isStatic: true }) : null; if (ledge) Composite.add(eng.world, ledge); }   /* nothing in the text stops it: it falls straight past to the floor */
+      Composite.add(eng.world, [...walls, b]); }   /* nothing in the text stops it: it falls straight past to the floor */
     /* every time the cursor touches it, it pings off: the moment the pointer goes from outside the circle to inside it
        (by moving, or by the ball rolling or the page scrolling under a still cursor) it gets a kick away from the pointer, harder for a fast flick */
     function touch(now){ if (!ptr) return;
       const r = about.getBoundingClientRect(), x = ptr.cx - r.left, y = ptr.cy - r.top, live = ptr.live && y > 0 && y < H;
       const p = b.position, dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy), inside = live && d < D / 2 + 2;
-      if (inside && !ptr.in && now - ptr.t > 90){ ptr.t = now; if (ledge){ Composite.remove(eng.world, ledge); ledge = null; } knocked = true;
+      if (inside && !ptr.in && now - ptr.t > 90){ ptr.t = now;
         const nx = d > 1 ? dx / d : 0, ny = d > 1 ? dy / d : -1, k = Math.min(1.4, Math.max(.7, D / 300)),
               sp = Math.min(30, 11 + Math.hypot(ptr.vx, ptr.vy) * .45) * k;
         Body.setVelocity(b, { x: nx * sp + ptr.vx * .25, y: ny * sp - 5 * k });
@@ -1437,8 +1436,8 @@ const Deck = (() => {
     /* drop it the moment the cursor reaches the card (or the card fills most of the screen); scroll back above it and it waits up there again */
     function check(vh){ if (reduced) return;
       const t = third.getBoundingClientRect(), ab = about.getBoundingClientRect();
-      if (state === 'up' && (armed || ab.top < vh * .35 && (!flowMQ.matches || ab.top + about.clientWidth * 1.7297 < vh))){   /* phones: wait until the landing spot is in view */
-        armed = false; knocked = false; build();
+      if (state === 'up' && (armed || ab.top < vh * .35 && (!flowMQ.matches || ab.bottom - ball.offsetWidth * .4 < vh))){   /* phones: wait until the landing spot is in view */
+        armed = false; build();
         /* from just above the top of the screen, wherever the card is */
         Body.setPosition(b, { x: restX(), y: -ab.top - D * .7 }); Body.setVelocity(b, { x: 0, y: 6 }); Body.setAngularVelocity(b, 0);   /* straight down, no spin */
         ball.style.visibility = 'visible'; state = 'down'; start(); }
@@ -1466,17 +1465,16 @@ const Deck = (() => {
       links.forEach(a => { const on = a.getAttribute('href') === '#work'; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); return; }
     const vh = innerHeight, ab = about.getBoundingClientRect(), wk = work.getBoundingClientRect(), mid = vh / 2;
     /* About is black, Projects dark grey */
-    const dusk = wk.top < vh * .5,   /* past the fade into Projects: the nav goes dark */ line = nav.offsetTop + nav.offsetHeight / 2, onAbout = !dusk && ab.top < line; body.classList.toggle('dusk', dusk); body.classList.remove('lit');   /* About is black: the pill stays dark (it only goes light inside a project) */
-    if (!body.classList.contains('on-end')) themeColor.content = flowMQ.matches && onAbout ? '#000000' : '#181818';
+    const dusk = wk.top < vh * .5;   /* past the fade into Projects */ body.classList.toggle('dusk', dusk); body.classList.remove('lit');   /* About is black: the pill stays dark (it only goes light inside a project) */
+    if (!body.classList.contains('on-end')) themeColor.content = '#181818';
     body.classList.toggle('in-about', ab.top < mid && ab.bottom > mid);
     body.classList.toggle('no-mark', ab.top > vh * .12 && ab.top < vh || ab.top < -vh * .9 && wk.top > vh * .25); /* the big mark steps aside when text passes under it */
-    /* line by line: a line turns fully black the moment its middle rises past 84% of the screen, and dims again if you scroll back below it.
-       Lines that cross in the same frame (a fast scroll, a jump) cascade top to bottom, 80ms apart */
+    /* a line comes in as it rises past 90% of the screen: the whole line together. It stays until it has left the bottom of the screen.
+       Lines that cross in the same frame (a jump from the cover) cascade top to bottom */
     let cascade = 0;
-    says.forEach(S => { const top = S.el.getBoundingClientRect().top;
-      if (!S.lines || top < -S.el.offsetHeight - vh) return;   /* far below the screen still counts: it dims back */
-      S.lines.forEach(L => { const on = reduced || top + L.y + S.lh / 2 < vh * .84; if (on === L.on) return; L.on = on;
-        const d = on ? cascade++ * 80 + 'ms' : '0ms'; L.words.forEach(w => { w.s.style.transitionDelay = d; w.s.style.opacity = on ? '1' : ''; }); }); });
+    says.forEach(S => { const top = S.el.getBoundingClientRect().top; if (!S.lines) return;
+      S.lines.forEach(L => { const y = top + L.y, on = reduced || (L.on ? y < vh : y + S.lh / 2 < vh * .9); if (on === L.on) return; const seen = y + S.lh > 0; L.on = on;
+        const d = on && seen ? cascade++ * .13 : 0; L.words.forEach(w => { w.s.style.setProperty('--wait', d.toFixed(2) + 's'); w.s.classList.toggle('in', on); }); }); });
     if (!still.matches) drop.check(vh);
     const at = ab.top <= mid && ab.bottom >= mid ? '#about' : wk.top <= mid && wk.bottom >= mid ? '#work' : '';
     links.forEach(a => { const on = a.getAttribute('href') === at; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
