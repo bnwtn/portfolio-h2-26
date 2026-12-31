@@ -1268,9 +1268,9 @@ const Deck = (() => {
   let hush = 0, hushCap = 0; const stillHushed = e => { const t = performance.now(); if (t < hush){ e.preventDefault(); hush = Math.min(hushCap, Math.max(hush, t + 200)); } };
   addEventListener('wheel', stillHushed, {passive:false}); addEventListener('touchmove', stillHushed, {passive:false});
   function route(){ const id = location.hash.slice(1);
-    if (decks.some(x => x.deck.id === id)){ if (document.body.dataset.solo !== id) enter(id); return; }
+    if (decks.some(x => x.deck.id === id)){ location.replace('projects.html#' + id); return; } /* the projects live on projects.html; older #pv-style links go there too */
     if (document.body.dataset.solo){ exit(location.hash && location.hash !== '#' ? location.hash : '#work'); return; }
-    if (location.hash && location.hash !== '#'){ const el = document.querySelector(location.hash); if (el) scrollTo({ top: el.getBoundingClientRect().top + scrollY, behavior: reduced ? 'instant' : 'smooth' }); } }
+    if (location.hash && location.hash !== '#'){ const el = document.querySelector(location.hash); if (el) scrollTo({ top: el.getBoundingClientRect().top + scrollY, behavior: reduced || !booted ? 'instant' : 'smooth' }); } }
   addEventListener('hashchange', route);
 
   function setSeg(i, text){ const s = segs[i]; if (!s) return; if (!text){ s.classList.remove('on'); return; } if (s.textContent !== text){ s.classList.remove('on'); s.textContent = text; void s.offsetWidth; } s.classList.add('on'); }
@@ -1345,7 +1345,8 @@ const Deck = (() => {
     if (!e.target.closest('.deck.solo .stage') || e.target.closest(NOT_NEXT)) return;
     if (String(getSelection && getSelection()).trim()) return; /* selecting text, not paging */
     go(active + 1); });
-  $$('#index a').forEach(a => a.addEventListener('click', e => { e.preventDefault(); const id = a.getAttribute('href').slice(1); if (location.hash === '#' + id) enter(id); else location.hash = id; }));
+  $$('#index a').forEach(a => a.addEventListener('click', e => { e.preventDefault(); const id = a.getAttribute('href').slice(1); veil.classList.add('on'); setTimeout(() => { location.href = 'projects.html#' + id; }, reduced ? 0 : 260); }));
+  addEventListener('pageshow', () => veil.classList.remove('on')); /* coming back with the browser's Back */
   // the WTWCO artwork that opens above Interactive Experiences opens the project too
   $$('#index li.expand .inline-art').forEach(art => art.addEventListener('click', () => $('a[data-art]', art.parentElement).click()));
   // flow mode: slides un-pin; videos autoplay when visible
